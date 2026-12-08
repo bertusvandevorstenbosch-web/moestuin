@@ -131,7 +131,7 @@ const COMPANION = {
     goed: ["ui", "selderij", "biet", "dille", "kamille"],
     slecht: ["tomaat", "aardbei", "venkel"]
   },
-  "boon": {
+  "boon,sperziebon": {
     goed: ["aardappel", "wortel", "komkommer", "mais", "aardbei", "bonenkruid", "radijs"],
     slecht: ["ui", "knoflook", "venkel", "prei"]
   },
@@ -240,13 +240,36 @@ function plantAfstand(naam) {
   return 25;
 }
 
+// Zaaimaanden per soort (zaai of plant, NL klimaat; onbekende soorten krijgen geen zaai-advies).
+const ZAAIMAANDEN = {
+  "tomaat": [2, 3], "paprika": [2], "peper": [2], "aubergine": [2],
+  "sla": [3, 4, 5, 6, 7, 8], "andijvie": [5, 6, 7], "witlof": [5, 6],
+  "radijs": [3, 4, 5, 6, 7, 8], "wortel": [3, 4, 5, 6], "pastinaak": [3, 4],
+  "biet": [4, 5, 6, 7], "spinazie": [3, 4, 8], "snijbiet": [4, 5, 6],
+  "erwt": [3, 4, 5], "boon": [4, 5, 6], "sperziebon": [4, 5, 6],
+  "mais": [5], "komkommer": [4, 5], "courgette": [5], "pompoen": [5], "meloen": [4, 5],
+  "ui": [4, 8], "sjalot": [4], "knoflook": [10, 11], "prei": [3, 4],
+  "kool": [4, 5, 6], "paksoi": [6, 7, 8], "spruit": [4, 5], "koolrabi": [4, 5, 6],
+  "selderij": [3, 4], "peterselie": [3, 4, 5, 6], "koriander": [4, 5, 6, 7, 8],
+  "dille": [4, 5, 6, 7], "basilicum": [4], "munt": [4, 5],
+  "kamille": [4, 5], "bernagie": [4, 5], "afrikaantje": [4, 5], "zonnebloem": [4, 5]
+};
+
+function zaaiMaanden(naam) {
+  const n = (naam || "").toLowerCase();
+  for (const [sleutel, maanden] of Object.entries(ZAAIMAANDEN)) {
+    if (n.includes(sleutel)) return maanden;
+  }
+  return null;
+}
+
 // Houdbaarheid van zaden in jaren, goed bewaard (koel, donker, droog).
 const ZAADHOUDBAARHEID = {
   "ui": 1, "prei": 1, "sjalot": 1, "pastinaak": 1,
   "peterselie": 2, "spinazie": 2, "snijbiet": 2,
   "mais": 3,
   "wortel": 4, "sla": 4, "koriander": 4, "biet": 4, "radijs": 4,
-  "kool": 4, "boon": 4, "erwt": 4, "venkel": 4, "dille": 4, "basilicum": 4,
+  "kool": 4, "boon": 4, "sperziebon": 4, "erwt": 4, "venkel": 4, "dille": 4, "basilicum": 4,
   "paprika": 5, "peper": 5,
   "tomaat": 6, "komkommer": 6, "courgette": 6, "pompoen": 6, "meloen": 6
 };
