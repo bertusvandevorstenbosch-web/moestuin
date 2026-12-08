@@ -321,6 +321,11 @@ const BEWAREN = [
     { manier: "Invriezen", duur: "10–12 maanden", hoe: "In stukken of geraspt (voor in soep/cake), eventueel eerst licht gestoofd." },
     { manier: "Inleggen", duur: "12 maanden", hoe: "Als pickles of in chutney — kleine exemplaren zijn hiervoor het best." }
   ]},
+  { naam: "Lufa (spons)", methodes: [
+    { manier: "Spons oogsten", duur: "seizoen", hoe: "Vrucht laten volgroeien tot de schil geel/bruin wordt en licht aanvoelt; bij nat najaar binnen nadrrogen. Jong oogsten kan ook: eten als courgette." },
+    { manier: "Verwerken", duur: "jaren", hoe: "Schil afknakken, zaadjes eruit (bewaren voor volgend jaar!), goed uitspoelen — evt. even koken of in azijnwater om resten los te weken — en volledig laten drogen." },
+    { manier: "In gebruik", duur: "weken tot maanden", hoe: "Tussen gebruik laten opdrogen, droog en luchtig bewaren. Fijngesneden stukken zijn ook goed in eigen zeepblokken." }
+  ]},
   { naam: "Bonen (snij/stok)", methodes: [
     { manier: "Blancheren en invriezen", duur: "12 maanden", hoe: "2 min. blancheren, ijsbad, invriezen — behoudt kleur en bite." },
     { manier: "Inleggen als zure bonen", duur: "12+ maanden", hoe: "Klassiek inlegsel met azijn, mosterdzaad en dille." },
