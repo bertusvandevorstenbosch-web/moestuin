@@ -873,34 +873,50 @@ function zaadFormulier(z) {
     <p style="font-size:0.85rem; color:var(--grijs);">De app rekent de houdbaarheid zelf uit per soort (ui ±1 jaar, koriander ±4 jaar, tomaat ±6 jaar…).</p>`;
 }
 
+function kanNuGezaaid(z) {
+  const maanden = zaaiMaanden(z.soort);
+  return !!maanden && maanden.includes(new Date().getMonth() + 1);
+}
+
 views.zaadtrommel = function () {
-  const lijst = data.zaden.slice()
-    .sort((a, b) => (zaadTHT(a) || "9999").localeCompare(zaadTHT(b) || "9999"))
-    .map(z => {
-      const s = zaadStatus(z);
-      return `
+  const opTHT = data.zaden.slice()
+    .sort((a, b) => (zaadTHT(a) || "9999").localeCompare(zaadTHT(b) || "9999"));
+  const nuZaai = opTHT.filter(kanNuGezaaid);
+  const rest = opTHT.filter(z => !kanNuGezaaid(z));
+  const maandNaam = MAANDNAMEN[new Date().getMonth()];
+
+  const kaart = z => {
+    const s = zaadStatus(z);
+    return `
       <div class="kaart">
         <div class="item">
           <div class="info">
-            <div class="titel">\ud83e\udeb5 ${escape(z.soort)}</div>
-            <div class="sub">verpakt ${mooieDatum(z.verpakkingsdatum)}${z.opmerking ? " \u00b7 " + escape(z.opmerking) : ""}</div>
+            <div class="titel">🫙 ${escape(z.soort)}</div>
+            <div class="sub">verpakt ${mooieDatum(z.verpakkingsdatum)}${z.opmerking ? " · " + escape(z.opmerking) : ""}</div>
             <span class="badge ${s.klasse}" style="margin-top:4px;">${escape(s.tekst)}</span>
           </div>
           <div class="acties">
             <button class="knop klein secundair" data-bewerk-zaad="${z.id}">Bewerk</button>
-            <button class="knop klein gevaar" data-verwijder-zaad="${z.id}">\u00d7</button>
+            <button class="knop klein gevaar" data-verwijder-zaad="${z.id}">×</button>
           </div>
         </div>
       </div>`;
-    }).join("");
+  };
+  const leegTekst = '<div class="kaart"><div class="leeg">Nog geen zaden in de trommel. Voeg je zakjes toe — de app houdt bij hoelang elk zaadje nog kiemkracht heeft en waarschuwt als het bijna verloopt.</div></div>';
 
   return `
     <div class="sectie-kop"><h2>Zaadtrommel</h2>
       <button class="knop klein" data-nieuw-zaad>+ Nieuw zakje</button></div>
-    ${lijst || '<div class="kaart"><div class="leeg">Nog geen zaden in de trommel. Voeg je zakjes toe \u2014 de app houdt bij hoelang elk zaadje nog kiemkracht heeft en waarschuwt als het bijna verloopt.</div></div>'}
+    ${!opTHT.length ? leegTekst : `
+      ${nuZaai.length ? `
+        <div class="sectie-kop"><h2>🌱 Kan nu gezaaid worden (${maandNaam})</h2></div>
+        ${nuZaai.map(kaart).join("")}` : ""}
+      ${rest.length ? `
+        ${nuZaai.length ? '<div class="sectie-kop"><h2>Overige zaden</h2></div>' : ""}
+        ${rest.map(kaart).join("")}` : ""}`}
     <div class="kaart">
       <h2>Zaden goed bewaren</h2>
-      <p style="font-size:0.88rem; line-height:1.5;">Koel, donker en droog \u2014 bijv. in een afgesloten potje met etiket (soort + jaar).
+      <p style="font-size:0.88rem; line-height:1.5;">Koel, donker en droog — bijv. in een afgesloten potje met etiket (soort + jaar).
       Zelf geoogst zaad eerst goed laten drogen op een droge doek.</p>
       <h2 style="margin-top:12px;">Kiemkracht-testen</h2>
       <p style="font-size:0.88rem; line-height:1.5;">Twijfel je aan oud zaad? Leg 10 zaden op vochtig keukenpapier in een bakje.
@@ -1378,7 +1394,7 @@ document.addEventListener("change", e => {
 });
 
 // service worker registreren (offline gebruik) + automatisch herladen bij nieuwe versie
-const APP_VERSIE = "2.3";
+const APP_VERSIE = "2.4";
 if ("serviceWorker" in navigator) {
   navigator.serviceWorker.register("sw.js").catch(() => {});
   let reedsHerladen = false;

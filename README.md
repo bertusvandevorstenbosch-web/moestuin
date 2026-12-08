@@ -14,7 +14,7 @@ Installeerbaar op je telefoon (PWA), werkt ook offline, en je gegevens blijven o
 - **Zaaischema** — per maand wat je in het Nederlandse klimaat kunt zaaien, planten en oogsten
 - **Vruchtwisseling** — waarschuwing als een gewasfamilie twee jaar achter elkaar op hetzelfde perk staat
 - **Companion planting (buren)** — goede en slechte buurgewassen, ook als hint bij je eigen gewassen
-- **Zaadtrommel** — beheer je (zelf geoogste) zaadzakjes: de app rekent per soort uit hoelang het zaad nog houdbaar is en waarschuwt als het bijna verloopt
+- **Zaadtrommel** — beheer je (zelf geoogste) zaadzakjes: de app rekent per soort uit hoelang het zaad nog houdbaar is, waarschuwt als het bijna verloopt en zet zaden die je deze maand kunt zaaien bovenaan
 - **Plagen & ziektes** — naslag met herkenning en biologische aanpak
 - **Back-up** — exporteer/importeer je gegevens als JSON-bestand (bijv. om in Google Drive te bewaren)
 
