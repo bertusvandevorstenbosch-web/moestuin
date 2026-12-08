@@ -240,6 +240,26 @@ function plantAfstand(naam) {
   return 25;
 }
 
+// Houdbaarheid van zaden in jaren, goed bewaard (koel, donker, droog).
+const ZAADHOUDBAARHEID = {
+  "ui": 1, "prei": 1, "sjalot": 1, "pastinaak": 1,
+  "peterselie": 2, "spinazie": 2, "snijbiet": 2,
+  "mais": 3,
+  "wortel": 4, "sla": 4, "koriander": 4, "biet": 4, "radijs": 4,
+  "kool": 4, "boon": 4, "erwt": 4, "venkel": 4, "dille": 4, "basilicum": 4,
+  "paprika": 5, "peper": 5,
+  "tomaat": 6, "komkommer": 6, "courgette": 6, "pompoen": 6, "meloen": 6
+};
+const ZAADHOUDBAARHEID_STANDAARD = 4;
+
+function zaadHoudbaarJaren(naam) {
+  const n = (naam || "").toLowerCase();
+  for (const [sleutel, jaren] of Object.entries(ZAADHOUDBAARHEID)) {
+    if (n.includes(sleutel)) return jaren;
+  }
+  return ZAADHOUDBAARHEID_STANDAARD;
+}
+
 // Bewaren van groenten: methodes en houdbaarheid.
 const BEWAREN = [
   { naam: "Aardappel", methodes: [

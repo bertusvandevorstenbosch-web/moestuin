@@ -2,7 +2,7 @@
 
 const OPSLAGSLEUTEL = "moestuin-data-v1";
 
-const legeData = () => ({ perken: [], gewassen: [], taken: [], logboek: [], oogsten: [], compost: [] });
+const legeData = () => ({ perken: [], gewassen: [], taken: [], logboek: [], oogsten: [], compost: [], zaden: [] });
 
 let data = laagData();
 
@@ -847,6 +847,67 @@ views.bewaren = function () {
       </div>`).join("")}`;
 };
 
+// ---------- ZAADTROMMEL ----------
+function zaadTHT(z) {
+  if (!z.verpakkingsdatum) return null;
+  const d = new Date(z.verpakkingsdatum + "T00:00:00");
+  d.setFullYear(d.getFullYear() + zaadHoudbaarJaren(z.soort));
+  return d.toISOString().slice(0, 10);
+}
+
+function zaadStatus(z) {
+  const tht = zaadTHT(z);
+  if (!tht) return { klasse: "groen", tekst: "geen datum ingevuld" };
+  const dagen = dagenVerschil(tht);
+  if (dagen < 0) return { klasse: "rood", tekst: "verlopen — test de kiemkracht!" };
+  if (dagen < 365) return { klasse: "oranje", tekst: "binnen " + dagen + " dagen aflopen" };
+  return { klasse: "groen", tekst: "houdbaar tot " + mooieDatum(tht) };
+}
+
+function zaadFormulier(z) {
+  z = z || {};
+  return `
+    <label class="veld">Soort<input name="soort" required value="${escape(z.soort || "")}" placeholder="bijv. wortel melange"></label>
+    <label class="veld">Verpakkingsdatum<input type="date" name="verpakkingsdatum" required value="${escape(z.verpakkingsdatum || vandaagISO())}"></label>
+    <label class="veld">Opmerking (optioneel)<input name="opmerking" value="${escape(z.opmerking || "")}" placeholder="bijv. zelf geoogst 2025"></label>
+    <p style="font-size:0.85rem; color:var(--grijs);">De app rekent de houdbaarheid zelf uit per soort (ui ±1 jaar, koriander ±4 jaar, tomaat ±6 jaar…).</p>`;
+}
+
+views.zaadtrommel = function () {
+  const lijst = data.zaden.slice()
+    .sort((a, b) => (zaadTHT(a) || "9999").localeCompare(zaadTHT(b) || "9999"))
+    .map(z => {
+      const s = zaadStatus(z);
+      return `
+      <div class="kaart">
+        <div class="item">
+          <div class="info">
+            <div class="titel">\ud83e\udeb5 ${escape(z.soort)}</div>
+            <div class="sub">verpakt ${mooieDatum(z.verpakkingsdatum)}${z.opmerking ? " \u00b7 " + escape(z.opmerking) : ""}</div>
+            <span class="badge ${s.klasse}" style="margin-top:4px;">${escape(s.tekst)}</span>
+          </div>
+          <div class="acties">
+            <button class="knop klein secundair" data-bewerk-zaad="${z.id}">Bewerk</button>
+            <button class="knop klein gevaar" data-verwijder-zaad="${z.id}">\u00d7</button>
+          </div>
+        </div>
+      </div>`;
+    }).join("");
+
+  return `
+    <div class="sectie-kop"><h2>Zaadtrommel</h2>
+      <button class="knop klein" data-nieuw-zaad>+ Nieuw zakje</button></div>
+    ${lijst || '<div class="kaart"><div class="leeg">Nog geen zaden in de trommel. Voeg je zakjes toe \u2014 de app houdt bij hoelang elk zaadje nog kiemkracht heeft en waarschuwt als het bijna verloopt.</div></div>'}
+    <div class="kaart">
+      <h2>Zaden goed bewaren</h2>
+      <p style="font-size:0.88rem; line-height:1.5;">Koel, donker en droog \u2014 bijv. in een afgesloten potje met etiket (soort + jaar).
+      Zelf geoogst zaad eerst goed laten drogen op een droge doek.</p>
+      <h2 style="margin-top:12px;">Kiemkracht-testen</h2>
+      <p style="font-size:0.88rem; line-height:1.5;">Twijfel je aan oud zaad? Leg 10 zaden op vochtig keukenpapier in een bakje.
+      Kiemt er na een week 7 of meer? Dan kun je ze gewoon zaaien.</p>
+    </div>`;
+};
+
 // ---------- BUREN (companion planting) ----------
 views.buren = function () {
   const kaart = (sleutel, info) => `
@@ -1241,6 +1302,28 @@ document.getElementById("inhoud").addEventListener("click", e => {
     });
   }
 
+  if (d.nieuwZaad !== undefined) {
+    return openModal("Nieuw zakje zaad", zaadFormulier(), w => {
+      data.zaden.push({
+        id: uid(), soort: w.soort, verpakkingsdatum: w.verpakkingsdatum, opmerking: w.opmerking
+      });
+      bewaar(); render(); toast("Zakje toegevoegd \ud83e\udeb5");
+    });
+  }
+  if (d.bewerkZaad) {
+    const z = data.zaden.find(x => x.id === d.bewerkZaad);
+    return openModal("Zakje bewerken", zaadFormulier(z), w => {
+      Object.assign(z, { soort: w.soort, verpakkingsdatum: w.verpakkingsdatum, opmerking: w.opmerking });
+      bewaar(); render(); toast("Zakje bijgewerkt");
+    });
+  }
+  if (d.verwijderZaad) {
+    return bevestig("Zakje verwijderen?", () => {
+      data.zaden = data.zaden.filter(x => x.id !== d.verwijderZaad);
+      bewaar(); render(); toast("Zakje verwijderd");
+    });
+  }
+
   if (d.export !== undefined) {
     const blob = new Blob([JSON.stringify(data, null, 2)], { type: "application/json" });
     const a = document.createElement("a");
@@ -1295,7 +1378,7 @@ document.addEventListener("change", e => {
 });
 
 // service worker registreren (offline gebruik) + automatisch herladen bij nieuwe versie
-const APP_VERSIE = "2.2";
+const APP_VERSIE = "2.3";
 if ("serviceWorker" in navigator) {
   navigator.serviceWorker.register("sw.js").catch(() => {});
   let reedsHerladen = false;
