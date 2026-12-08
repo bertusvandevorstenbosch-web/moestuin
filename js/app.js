@@ -68,6 +68,13 @@ function mooieDatum(iso) {
   return d.toLocaleDateString("nl-NL", { day: "numeric", month: "short" });
 }
 
+function mooieDatumJaar(iso) {
+  if (!iso) return "—";
+  const d = new Date(iso + "T00:00:00");
+  const tekst = mooieDatum(iso);
+  return d.getFullYear() === new Date().getFullYear() ? tekst : tekst + " " + d.getFullYear();
+}
+
 function escape(s) {
   return String(s ?? "").replace(/[&<>"']/g, c => ({
     "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
@@ -861,7 +868,7 @@ function zaadStatus(z) {
   const dagen = dagenVerschil(tht);
   if (dagen < 0) return { klasse: "rood", tekst: "verlopen — test de kiemkracht!" };
   if (dagen < 365) return { klasse: "oranje", tekst: "binnen " + dagen + " dagen aflopen" };
-  return { klasse: "groen", tekst: "houdbaar tot " + mooieDatum(tht) };
+  return { klasse: "groen", tekst: "houdbaar tot " + mooieDatumJaar(tht) };
 }
 
 function zaadFormulier(z) {
@@ -878,6 +885,23 @@ function kanNuGezaaid(z) {
   return !!maanden && maanden.includes(new Date().getMonth() + 1);
 }
 
+function zaaiTekst(z) {
+  const maanden = zaaiMaanden(z.soort);
+  if (!maanden) return null;
+  const AFKORTINGEN = ["jan", "feb", "mrt", "apr", "mei", "jun", "jul", "aug", "sep", "okt", "nov", "dec"];
+  const afk = m => AFKORTINGEN[m - 1];
+  const reeksen = [];
+  let start = maanden[0], vorige = maanden[0];
+  for (const m of maanden.slice(1)) {
+    if (m === vorige + 1) { vorige = m; continue; }
+    reeksen.push(start === vorige ? afk(start) : afk(start) + "\u2013" + afk(vorige));
+    start = m;
+    vorige = m;
+  }
+  reeksen.push(start === vorige ? afk(start) : afk(start) + "\u2013" + afk(vorige));
+  return reeksen.join(", ");
+}
+
 views.zaadtrommel = function () {
   const opTHT = data.zaden.slice()
     .sort((a, b) => (zaadTHT(a) || "9999").localeCompare(zaadTHT(b) || "9999"));
@@ -887,13 +911,15 @@ views.zaadtrommel = function () {
 
   const kaart = z => {
     const s = zaadStatus(z);
+    const zaai = zaaiTekst(z);
     return `
       <div class="kaart">
         <div class="item">
           <div class="info">
             <div class="titel">🫙 ${escape(z.soort)}</div>
-            <div class="sub">verpakt ${mooieDatum(z.verpakkingsdatum)}${z.opmerking ? " · " + escape(z.opmerking) : ""}</div>
+            <div class="sub">verpakt ${mooieDatumJaar(z.verpakkingsdatum)}${z.opmerking ? " · " + escape(z.opmerking) : ""}</div>
             <span class="badge ${s.klasse}" style="margin-top:4px;">${escape(s.tekst)}</span>
+            <div class="sub" style="margin-top:4px;">${zaai ? "🌱 zaaien: " + escape(zaai) : "<span style='color:var(--grijs)'>zaaitijd nog niet in de kennisbank</span>"}</div>
           </div>
           <div class="acties">
             <button class="knop klein secundair" data-bewerk-zaad="${z.id}">Bewerk</button>
@@ -1394,7 +1420,7 @@ document.addEventListener("change", e => {
 });
 
 // service worker registreren (offline gebruik) + automatisch herladen bij nieuwe versie
-const APP_VERSIE = "2.4";
+const APP_VERSIE = "2.5";
 if ("serviceWorker" in navigator) {
   navigator.serviceWorker.register("sw.js").catch(() => {});
   let reedsHerladen = false;
