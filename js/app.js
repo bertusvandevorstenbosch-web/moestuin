@@ -763,6 +763,41 @@ function oogstGewichtKaart() {
   </div>`;
 }
 
+// seizoensexport: alle teelten met data, duur en opbrengst — één rij per gewas, te openen in Excel
+function csvVeld(w) {
+  const s = w === null || w === undefined ? "" : String(w);
+  return /[";\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
+}
+
+function csvDatum(iso) {
+  if (!iso) return "";
+  const d = iso.slice(0, 10).split("-");
+  return d.length === 3 ? d[2] + "-" + d[1] + "-" + d[0] : "";
+}
+
+function dagenTussen(a, b) {
+  if (!a || !b) return "";
+  const d = (new Date(b + "T00:00:00") - new Date(a + "T00:00:00")) / 86400000;
+  return Number.isFinite(d) && d >= 0 ? String(Math.round(d)) : "";
+}
+
+function oogstjaarCsv() {
+  const kop = ["Jaar", "Gewas", "Ras", "Status", "Perk", "Zaaidatum", "In trays", "Uitgeplant", "Oogst",
+    "Dagen in trays", "Dagen zaai tot oogst", "Oogst totaal", "Reden mislukking", "Opmerking"];
+  const rijen = data.gewassen.slice()
+    .sort((a, b) => (a.jaar || 0) - (b.jaar || 0) || a.naam.localeCompare(b.naam))
+    .map(g => {
+      const basis = g.zaaidatum || g.trayDatum || g.uitplantDatum;
+      return [
+        g.jaar || "", g.naam, g.ras || "", g.status || "", perkNaam(g.perkId),
+        csvDatum(g.zaaidatum), csvDatum(g.trayDatum), csvDatum(g.uitplantDatum), csvDatum(g.oogstDatum),
+        dagenTussen(g.trayDatum, g.uitplantDatum), dagenTussen(basis, g.oogstDatum),
+        oogstTotaal(g.id), g.reden || "", g.opmerking || ""
+      ].map(csvVeld).join(";");
+    });
+  return "\ufeff" + kop.map(csvVeld).join(";") + "\n" + rijen.join("\n");
+}
+
 function oogstJaarOverJaarHtml() {
   if (!data.oogsten.length) return "";
   const ditJaar = new Date().getFullYear();
@@ -1397,6 +1432,12 @@ views.meer = function () {
     <div class="sectie-kop"><h2>Meer</h2></div>
     ${oogstGewichtKaart()}
     <div class="kaart">
+      <h2>📊 Seizoensexport</h2>
+      <p style="font-size:0.85rem; color:var(--grijs); margin-bottom:10px;">
+        Alle teelten van al je jaren in één tabel: zaai-, tray- en uitplantdata, oogstdatum, hoe lang alles duurde en wat het opleverde. Opent in Excel — ideaal om aan het eind van het seizoen je planning voor volgend jaar scherper te maken.</p>
+      <button class="knop" data-export-oogstjaar>📊 Exporteren naar Excel (CSV)</button>
+    </div>
+    <div class="kaart">
       <h2>Back-up maken</h2>
       <p style="font-size:0.85rem; color:var(--grijs); margin-bottom:10px;">
         Je gegevens staan op dit apparaat. Maak regelmatig een back-upbestand
@@ -1769,6 +1810,16 @@ document.getElementById("inhoud").addEventListener("click", e => {
     });
   }
 
+  if (d.exportOogstjaar !== undefined) {
+    const blob = new Blob([oogstjaarCsv()], { type: "text/csv;charset=utf-8" });
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = "moestuin-seizoen-" + new Date().getFullYear() + ".csv";
+    a.click();
+    URL.revokeObjectURL(a.href);
+    return toast("Seizoensexport gedownload — opent in Excel");
+  }
+
   if (d.export !== undefined) {
     const blob = new Blob([JSON.stringify(data, null, 2)], { type: "application/json" });
     const a = document.createElement("a");
@@ -1830,7 +1881,7 @@ document.addEventListener("change", e => {
 });
 
 // service worker registreren (offline gebruik) + automatisch herladen bij nieuwe versie
-const APP_VERSIE = "2.24";
+const APP_VERSIE = "2.25";
 if ("serviceWorker" in navigator) {
   navigator.serviceWorker.register("sw.js").catch(() => {});
   let reedsHerladen = false;
