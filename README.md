@@ -22,6 +22,10 @@ Installeerbaar op je telefoon (PWA), werkt ook offline, en je gegevens blijven o
 - **Oogsttotaal** — onder Meer: het totale gewicht van alles wat je hebt geoogst (kg en gram opgeteld), met uitsplitsing per jaar en aantal registraties
 - **Back-up** — exporteer/importeer je gegevens als JSON-bestand (bijv. om in Google Drive te bewaren)
 
+## Structuur
+
+De hoofdbalk houdt het dagelijks werk bij elkaar: **Start · Taken · Gewassen · Perken · Trommel · Meer**. Al het naslag en beheer zit in Meer, met een eigen subtab-rij: **Beheer** (oogsttotaal, seizoensexport, back-up), Planner, Logboek, Kalender, Buren, Plagen, Bewaren en Compost.
+
 ## Installatie op je telefoon
 
 1. Zorg dat de app ergens bereikbaar is (zie hieronder).

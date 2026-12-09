@@ -1427,9 +1427,30 @@ views.compost = function () {
     </div>`;
 };
 
+// Meer-tab: subtab-hub voor de naslag- en beheersecties
+const MEER_SUBTABS = [
+  ["beheer", "Beheer"],
+  ["planner", "Planner"],
+  ["logboek", "Logboek"],
+  ["kalender", "Kalender"],
+  ["buren", "Buren"],
+  ["plagen", "Plagen"],
+  ["bewaren", "Bewaren"],
+  ["compost", "Compost"]
+];
+let meerSubtab = "beheer";
+
 views.meer = function () {
+  const rij = MEER_SUBTABS.map(([id, label]) =>
+    `<button data-subtab="${id}" class="${id === meerSubtab ? "active" : ""}">${label}</button>`).join("");
   return `
     <div class="sectie-kop"><h2>Meer</h2></div>
+    <div class="tabs subtabs" id="subtabs">${rij}</div>
+    ${views[meerSubtab]()}`;
+};
+
+views.beheer = function () {
+  return `
     ${oogstGewichtKaart()}
     <div class="kaart">
       <h2>📊 Seizoensexport</h2>
@@ -1462,6 +1483,13 @@ views.meer = function () {
 // ============================================================
 let huidigeTab = "start";
 
+// centraal: subtabs binnen Meer
+function gaNaarSubtab(sub) {
+  meerSubtab = sub;
+  render();
+  window.scrollTo(0, 0);
+}
+
 function render() {
   document.getElementById("inhoud").innerHTML = views[huidigeTab]();
   document.querySelectorAll("#tabs button").forEach(b =>
@@ -1486,6 +1514,9 @@ document.getElementById("datum-vandaag").textContent =
 // centrale klik-afhandeling
 document.getElementById("inhoud").addEventListener("click", e => {
   const d = e.target.dataset;
+
+  const subtabBtn = e.target.closest("button[data-subtab]");
+  if (subtabBtn) return gaNaarSubtab(subtabBtn.dataset.subtab);
 
   const fotoKlik = e.target.closest("[data-foto]");
   if (fotoKlik) {
@@ -1881,7 +1912,7 @@ document.addEventListener("change", e => {
 });
 
 // service worker registreren (offline gebruik) + automatisch herladen bij nieuwe versie
-const APP_VERSIE = "2.25";
+const APP_VERSIE = "2.26";
 if ("serviceWorker" in navigator) {
   navigator.serviceWorker.register("sw.js").catch(() => {});
   let reedsHerladen = false;
