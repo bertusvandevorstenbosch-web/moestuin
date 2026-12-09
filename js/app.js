@@ -763,19 +763,21 @@ function gewasFormulier(gewas) {
     ${trommelKeuze}
     <label class="veld">Gewas<input name="naam" id="gewas-naam" required value="${escape(gewas.naam || "")}" placeholder="bijv. tomaat"></label>
     <label class="veld">Ras (optioneel)<input name="ras" id="gewas-ras" value="${escape(gewas.ras || "")}" placeholder="bijv. San Marzano"></label>
-    <label class="veld">Perk<select name="perkId"><option value="">— geen —</option>${perkOpties(gewas.perkId)}</select></label>
     <div class="form-rij">
       <label class="veld">Zaaidatum<input type="date" name="zaaidatum" value="${escape(gewas.zaaidatum || "")}"></label>
       <label class="veld">Oogstdatum<input type="date" name="oogstDatum" value="${escape(gewas.oogstDatum || "")}"></label>
     </div>
     <label class="check-rij" style="font-weight:600;">
-      <input type="checkbox" name="voorzaai" ${gewas.voorzaai ? "checked" : ""}>
-      🌱 Voorzaaien in trays
+      <input type="checkbox" name="voorzaai" ${gewas.voorzaai || gewas.trayDatum ? "checked" : ""}
+        onchange="const t = document.getElementById('tray-velden'); if (t) t.style.display = this.checked ? '' : 'none';">
+      🌱 In trays gezaaid
     </label>
-    <div class="form-rij">
-      <label class="veld">Gezaaid in trays<input type="date" name="trayDatum" value="${escape(gewas.trayDatum || "")}"></label>
-      <label class="veld">Uitplanten in bed<input type="date" name="uitplantDatum" value="${escape(gewas.uitplantDatum || "")}"></label>
+    <div id="tray-velden" ${gewas.voorzaai || gewas.trayDatum ? "" : 'style="display:none;"'}>
+      <label class="veld">Uitplanten in bed — optioneel, vul in zodra je uitplant
+        <input type="date" name="uitplantDatum" value="${escape(gewas.uitplantDatum || "")}">
+      </label>
     </div>
+    <label class="veld">Perk<select name="perkId"><option value="">${gewas.voorzaai || gewas.trayDatum ? "— nog niet bekend (bij uitplanten kiezen) —" : "— geen —"}</option>${perkOpties(gewas.perkId)}</select></label>
     <label class="veld">Status<select name="status">${statusOpties}</select></label>
     <label class="veld">Opmerking<textarea name="opmerking">${escape(gewas.opmerking || "")}</textarea></label>
     <label class="veld">Foto zadenzakje — voorkant
@@ -1440,7 +1442,9 @@ document.getElementById("inhoud").addEventListener("click", e => {
         id: uid(), naam: w.naam, ras: w.ras || (pakje ? pakje.ras : "") || "", perkId: w.perkId || null,
         zaaidatum: w.zaaidatum || null, oogstDatum: w.oogstDatum || null,
         status: w.status, opmerking: w.opmerking,
-        voorzaai: !!w.voorzaai, trayDatum: w.trayDatum || null, uitplantDatum: w.uitplantDatum || null,
+        voorzaai: !!w.voorzaai,
+        trayDatum: w.voorzaai ? (w.zaaidatum || null) : null,
+        uitplantDatum: w.voorzaai ? (w.uitplantDatum || null) : null,
         fotoVoor: fotoVoor || (pakje ? pakje.foto : null) || null, fotoAchter: fotoAchter || null,
         jaar: new Date().getFullYear()
       };
@@ -1462,7 +1466,9 @@ document.getElementById("inhoud").addEventListener("click", e => {
         naam: w.naam, ras: w.ras, perkId: w.perkId || null,
         zaaidatum: w.zaaidatum || null, oogstDatum: w.oogstDatum || null,
         status: w.status, opmerking: w.opmerking,
-        voorzaai: !!w.voorzaai, trayDatum: w.trayDatum || null, uitplantDatum: w.uitplantDatum || null,
+        voorzaai: !!w.voorzaai,
+        trayDatum: w.voorzaai ? (w.zaaidatum || g.trayDatum || null) : null,
+        uitplantDatum: w.voorzaai ? (w.uitplantDatum || null) : null,
         fotoVoor: w.verwijderFotoVoor ? null : (fotoVoor || g.fotoVoor || null),
         fotoAchter: w.verwijderFotoAchter ? null : (fotoAchter || g.fotoAchter || null)
       });
@@ -1738,7 +1744,7 @@ document.addEventListener("change", e => {
 });
 
 // service worker registreren (offline gebruik) + automatisch herladen bij nieuwe versie
-const APP_VERSIE = "2.19";
+const APP_VERSIE = "2.20";
 if ("serviceWorker" in navigator) {
   navigator.serviceWorker.register("sw.js").catch(() => {});
   let reedsHerladen = false;
