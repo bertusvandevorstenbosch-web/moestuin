@@ -665,7 +665,8 @@ let openGewasId = null;
 views.gewassen = function () {
   const actief = data.gewassen.filter(g => !teeltAfgerond(g));
   const afgerondAantal = data.gewassen.length - actief.length;
-  const lijst = actief.slice().sort((a, b) => (b.jaar || 0) - (a.jaar || 0)).map(g => {
+  const perkVolgorde = id => { const i = data.perken.findIndex(p => p.id === id); return i === -1 ? data.perken.length : i; };
+  const lijst = actief.slice().sort((a, b) => perkVolgorde(a.perkId) - perkVolgorde(b.perkId) || a.naam.localeCompare(b.naam)).map(g => {
     const open = openGewasId === g.id;
     const familie = gewasFamilie(g.naam);
     const statusKleur = g.status === "mislukt" ? "rood" : g.status === "oogsten" ? "oranje" : "groen";
@@ -1928,7 +1929,7 @@ document.addEventListener("change", e => {
 });
 
 // service worker registreren (offline gebruik) + automatisch herladen bij nieuwe versie
-const APP_VERSIE = "2.27";
+const APP_VERSIE = "2.28";
 if ("serviceWorker" in navigator) {
   navigator.serviceWorker.register("sw.js").catch(() => {});
   let reedsHerladen = false;
