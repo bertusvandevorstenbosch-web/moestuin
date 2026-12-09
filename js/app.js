@@ -116,6 +116,20 @@ function openModal(titel, formHtml, bijOpslaan) {
   };
 }
 
+function toonInfo(titel, html) {
+  const modal = document.getElementById("modal");
+  modal.innerHTML = `
+    <div class="modal-inhoud">
+      <h2>${escape(titel)}</h2>
+      ${html}
+      <div class="modal-knoppen">
+        <button type="button" class="knop" id="modal-sluit">Sluiten</button>
+      </div>
+    </div>`;
+  modal.showModal();
+  document.getElementById("modal-sluit").onclick = () => modal.close();
+}
+
 function bevestig(tekst, bijJa) {
   const modal = document.getElementById("modal");
   modal.innerHTML = `
@@ -885,6 +899,25 @@ function kanNuGezaaid(z) {
   return !!maanden && maanden.includes(new Date().getMonth() + 1);
 }
 
+function zaadDetailHtml(z) {
+  const info = zaaiInfo(z.soort);
+  const familie = gewasFamilie(z.soort);
+  const buren = vindCompanions(z.soort);
+  const rij = (label, waarde) => `<p><strong>${label}:</strong> ${waarde}</p>`;
+  return `
+    <div style="font-size:0.9rem; line-height:1.6;">
+      ${rij("Gezin", familie.charAt(0).toUpperCase() + familie.slice(1))}
+      ${rij("Zaaimaanden", zaaiTekst(z) ? escape(zaaiTekst(z)) : "<span style='color:var(--grijs)'>nog niet in de kennisbank</span>")}
+      ${rij("Zaaidiepte", info.diepte === 0 ? "niet (of amper) afdekken — lichtkiemer" : info.diepte + " cm")}
+      ${rij("Kiemtemperatuur", escape(info.kiem))}
+      ${rij("Plantafstand", plantAfstand(z.soort) + " cm")}
+      ${rij("Zaad houdbaar", "±" + zaadHoudbaarJaren(z.soort) + " jaar")}
+      ${buren ? rij("Goede buren", buren.goed.length ? buren.goed.map(escape).join(", ") : "—") : ""}
+      ${buren && buren.slecht.length ? rij("Vermijd", buren.slecht.map(escape).join(", ")) : ""}
+    </div>
+    <p style="font-size:0.8rem; color:var(--grijs); margin-top:10px;">Meer naslag in de tabs Buren, Bewaren en Kalender.</p>`;
+}
+
 function zaaiTekst(z) {
   const maanden = zaaiMaanden(z.soort);
   if (!maanden) return null;
@@ -915,7 +948,7 @@ views.zaadtrommel = function () {
     return `
       <div class="kaart">
         <div class="item">
-          <div class="info">
+          <div class="info" data-zaad-info="${z.id}" style="cursor:pointer;">
             <div class="titel">🫙 ${escape(z.soort)}</div>
             <div class="sub">verpakt ${mooieDatumJaar(z.verpakkingsdatum)}${z.opmerking ? " · " + escape(z.opmerking) : ""}</div>
             <span class="badge ${s.klasse}" style="margin-top:4px;">${escape(s.tekst)}</span>
@@ -1344,6 +1377,13 @@ document.getElementById("inhoud").addEventListener("click", e => {
     });
   }
 
+  const zaadInfoKlik = e.target.closest("[data-zaad-info]");
+  if (zaadInfoKlik) {
+    const z = data.zaden.find(x => x.id === zaadInfoKlik.dataset.zaadInfo);
+    if (z) toonInfo(z.soort, zaadDetailHtml(z));
+    return;
+  }
+
   if (d.nieuwZaad !== undefined) {
     return openModal("Nieuw zakje zaad", zaadFormulier(), w => {
       data.zaden.push({
@@ -1420,7 +1460,7 @@ document.addEventListener("change", e => {
 });
 
 // service worker registreren (offline gebruik) + automatisch herladen bij nieuwe versie
-const APP_VERSIE = "2.8";
+const APP_VERSIE = "2.9";
 if ("serviceWorker" in navigator) {
   navigator.serviceWorker.register("sw.js").catch(() => {});
   let reedsHerladen = false;

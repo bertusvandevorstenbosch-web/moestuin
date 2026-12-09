@@ -267,6 +267,62 @@ function zaaiMaanden(naam) {
   return null;
 }
 
+// Zaaidiepte in cm (0 = lichtkiemer: niet of amper afdekken) en kiemtemperatuur per soort.
+const ZAAIINFO = {
+  "tuinboon": { diepte: 5, kiem: "5–15 °C" },
+  "sperziebon": { diepte: 3, kiem: "15–25 °C" },
+  "snijbiet": { diepte: 2, kiem: "15–25 °C" },
+  "bloemkool": { diepte: 0.5, kiem: "15–25 °C" },
+  "tomaat": { diepte: 0.5, kiem: "20–25 °C" },
+  "paprika": { diepte: 0.5, kiem: "22–28 °C" },
+  "peper": { diepte: 0.5, kiem: "22–28 °C" },
+  "aubergine": { diepte: 0.5, kiem: "22–28 °C" },
+  "sla": { diepte: 0, kiem: "10–20 °C" },
+  "andijvie": { diepte: 0, kiem: "10–20 °C" },
+  "witlof": { diepte: 1, kiem: "15–20 °C" },
+  "artisjok": { diepte: 1.5, kiem: "20–25 °C" },
+  "radijs": { diepte: 1, kiem: "10–20 °C" },
+  "wortel": { diepte: 0.5, kiem: "10–20 °C" },
+  "pastinaak": { diepte: 1, kiem: "10–15 °C" },
+  "biet": { diepte: 2, kiem: "10–25 °C" },
+  "spinazie": { diepte: 2, kiem: "10–15 °C" },
+  "erwt": { diepte: 3, kiem: "5–20 °C" },
+  "boon": { diepte: 4, kiem: "15–25 °C" },
+  "mais": { diepte: 3, kiem: "18–25 °C" },
+  "komkommer": { diepte: 1.5, kiem: "20–25 °C" },
+  "courgette": { diepte: 2.5, kiem: "20–25 °C" },
+  "pompoen": { diepte: 2.5, kiem: "20–25 °C" },
+  "meloen": { diepte: 1, kiem: "22–28 °C" },
+  "ui": { diepte: 1, kiem: "10–20 °C" },
+  "sjalot": { diepte: 2, kiem: "10–15 °C" },
+  "knoflook": { diepte: 3, kiem: "5–15 °C" },
+  "prei": { diepte: 0.5, kiem: "15–20 °C" },
+  "kool": { diepte: 0.5, kiem: "15–25 °C" },
+  "paksoi": { diepte: 0.5, kiem: "15–25 °C" },
+  "spruit": { diepte: 0.5, kiem: "15–25 °C" },
+  "koolrabi": { diepte: 0.5, kiem: "15–25 °C" },
+  "selderij": { diepte: 0, kiem: "18–22 °C" },
+  "peterselie": { diepte: 0.5, kiem: "15–25 °C" },
+  "koriander": { diepte: 1, kiem: "15–25 °C" },
+  "dille": { diepte: 0.5, kiem: "15–25 °C" },
+  "basilicum": { diepte: 0.5, kiem: "20–25 °C" },
+  "munt": { diepte: 0.5, kiem: "18–22 °C" },
+  "kamille": { diepte: 0, kiem: "10–20 °C" },
+  "bernagie": { diepte: 1, kiem: "15–25 °C" },
+  "afrikaantje": { diepte: 0.5, kiem: "18–22 °C" },
+  "zonnebloem": { diepte: 2.5, kiem: "18–25 °C" },
+  "venkel": { diepte: 0.5, kiem: "15–20 °C" }
+};
+const ZAAIINFO_STANDAARD = { diepte: 1, kiem: "15–25 °C" };
+
+function zaaiInfo(naam) {
+  const n = (naam || "").toLowerCase();
+  for (const [sleutel, info] of Object.entries(ZAAIINFO)) {
+    if (n.includes(sleutel)) return info;
+  }
+  return ZAAIINFO_STANDAARD;
+}
+
 // Houdbaarheid van zaden in jaren, goed bewaard (koel, donker, droog).
 const ZAADHOUDBAARHEID = {
   "tuinboon": 4, "artisjok": 3,
