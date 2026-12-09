@@ -644,7 +644,9 @@ function succesieTip(perkId) {
 
 // ---------- GEWASSEN ----------
 views.gewassen = function () {
-  const lijst = data.gewassen.slice().sort((a, b) => (b.jaar || 0) - (a.jaar || 0)).map(g => {
+  const actief = data.gewassen.filter(g => g.status !== "klaar");
+  const afgerondAantal = data.gewassen.length - actief.length;
+  const lijst = actief.slice().sort((a, b) => (b.jaar || 0) - (a.jaar || 0)).map(g => {
     const familie = gewasFamilie(g.naam);
     const statusKleur = g.status === "klaar" ? "groen" : g.status === "oogsten" ? "oranje" : "groen";
     const comp = vindCompanions(g.naam);
@@ -675,10 +677,14 @@ views.gewassen = function () {
       </div>`;
   }).join("");
 
+  const afgerondRegel = afgerondAantal
+    ? `<p class="sub" style="text-align:center; margin:4px 0 10px;">✅ ${afgerondAantal} afgeronde teelt${afgerondAantal === 1 ? "" : "en"} — hun oogsttotalen staan hieronder in jaar-over-jaar</p>`
+    : "";
   return `
     <div class="sectie-kop"><h2>Gewassen</h2>
       <button class="knop klein" data-nieuw-gewas>+ Nieuw gewas</button></div>
-    ${lijst || '<div class="kaart"><div class="leeg">Nog geen gewassen. Voeg je eerste gewas toe!</div></div>'}
+    ${lijst || (afgerondAantal ? "" : '<div class="kaart"><div class="leeg">Nog geen gewassen. Voeg je eerste gewas toe!</div></div>')}
+    ${afgerondRegel}
     ${oogstJaarOverJaarHtml()}`;
 };
 
@@ -1787,7 +1793,7 @@ document.addEventListener("change", e => {
 });
 
 // service worker registreren (offline gebruik) + automatisch herladen bij nieuwe versie
-const APP_VERSIE = "2.21";
+const APP_VERSIE = "2.22";
 if ("serviceWorker" in navigator) {
   navigator.serviceWorker.register("sw.js").catch(() => {});
   let reedsHerladen = false;
