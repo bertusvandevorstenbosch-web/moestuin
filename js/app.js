@@ -683,6 +683,48 @@ views.gewassen = function () {
 };
 
 // jaar-over-jaar: oogsttotalen per jaar, met verschil t.o.v. het jaar ervoor
+// totaal gewicht van alle oogsten (kg + gram opgeteld), per jaar
+function oogstGewichtTotaal() {
+  const perJaar = {};
+  let totaalGram = 0, registraties = 0;
+  for (const o of data.oogsten) {
+    const g = data.gewassen.find(x => x.id === o.cropId);
+    const jaar = (g && g.jaar) || new Date(o.datum || "").getFullYear() || new Date().getFullYear();
+    const hoev = parseFloat(o.hoeveelheid) || 0;
+    let gram = 0;
+    if (o.eenheid === "kg") gram = hoev * 1000;
+    else if (o.eenheid === "gram") gram = hoev;
+    else continue;
+    totaalGram += gram;
+    registraties++;
+    perJaar[jaar] = (perJaar[jaar] || 0) + gram;
+  }
+  return { totaalGram, registraties, perJaar };
+}
+
+function oogstGewichtKaart() {
+  if (!data.oogsten.length) return "";
+  const nl = n => n.toLocaleString("nl-NL", { maximumFractionDigits: 1 });
+  const kg = g => g >= 1000 ? nl(g / 1000) + " kg" : nl(g) + " gram";
+  const t = oogstGewichtTotaal();
+  if (!t.totaalGram) {
+    return `<div class="kaart">
+      <h2>🧺 Oogsttotaal</h2>
+      <p style="font-size:0.85rem; color:var(--grijs);">Nog geen gewicht geregistreerd — log je oogsten in kg of gram, dan telt de app alles voor je op.</p>
+    </div>`;
+  }
+  const jaren = Object.keys(t.perJaar).sort().reverse()
+    .map(jaar => `<div style="display:flex; justify-content:space-between; font-size:0.9rem; padding:3px 0;">
+      <span>${jaar}</span><span style="font-weight:600;">${kg(t.perJaar[jaar])}</span>
+    </div>`).join("");
+  return `<div class="kaart">
+    <h2>🧺 Oogsttotaal</h2>
+    <p style="font-size:1.9rem; font-weight:700; margin:6px 0 2px;">${kg(t.totaalGram)}</p>
+    <p style="font-size:0.85rem; color:var(--grijs);">geoogste groenten en fruit · ${t.registraties} registratie${t.registraties === 1 ? "" : "s"} in kg/gram</p>
+    ${jaren}
+  </div>`;
+}
+
 function oogstJaarOverJaarHtml() {
   if (!data.oogsten.length) return "";
   const ditJaar = new Date().getFullYear();
@@ -1312,6 +1354,7 @@ views.compost = function () {
 views.meer = function () {
   return `
     <div class="sectie-kop"><h2>Meer</h2></div>
+    ${oogstGewichtKaart()}
     <div class="kaart">
       <h2>Back-up maken</h2>
       <p style="font-size:0.85rem; color:var(--grijs); margin-bottom:10px;">
@@ -1744,7 +1787,7 @@ document.addEventListener("change", e => {
 });
 
 // service worker registreren (offline gebruik) + automatisch herladen bij nieuwe versie
-const APP_VERSIE = "2.20";
+const APP_VERSIE = "2.21";
 if ("serviceWorker" in navigator) {
   navigator.serviceWorker.register("sw.js").catch(() => {});
   let reedsHerladen = false;
