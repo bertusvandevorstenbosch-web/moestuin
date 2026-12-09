@@ -725,9 +725,17 @@ function gewasFormulier(gewas) {
   gewas = gewas || {};
   const statusOpties = ["gezaaid", "groeit", "oogsten", "klaar"]
     .map(s => `<option ${s === (gewas.status || "gezaaid") ? "selected" : ""}>${s}</option>`).join("");
+  const trommel = data.zaden.filter(z => (z.hoeveelheid ?? 100) > 0);
+  const trommelKeuze = gewas.id || !trommel.length ? "" : `
+    <label class="veld">🫙 Uit de zaadtrommel (vult automatisch in)<select name="trommelKeuze"
+      onchange="const z = data.zaden.find(x => x.id === this.value); if (z) { document.getElementById('gewas-naam').value = z.soort; document.getElementById('gewas-ras').value = z.ras || ''; }">
+      <option value="">— zelf intypen —</option>
+      ${trommel.map(z => `<option value="${z.id}">${escape(z.soort)}${z.ras ? " (" + escape(z.ras) + ")" : ""} · nog ±${z.hoeveelheid ?? 100}%</option>`).join("")}
+    </select></label>`;
   return `
-    <label class="veld">Gewas<input name="naam" required value="${escape(gewas.naam || "")}" placeholder="bijv. tomaat"></label>
-    <label class="veld">Ras (optioneel)<input name="ras" value="${escape(gewas.ras || "")}" placeholder="bijv. San Marzano"></label>
+    ${trommelKeuze}
+    <label class="veld">Gewas<input name="naam" id="gewas-naam" required value="${escape(gewas.naam || "")}" placeholder="bijv. tomaat"></label>
+    <label class="veld">Ras (optioneel)<input name="ras" id="gewas-ras" value="${escape(gewas.ras || "")}" placeholder="bijv. San Marzano"></label>
     <label class="veld">Perk<select name="perkId"><option value="">— geen —</option>${perkOpties(gewas.perkId)}</select></label>
     <div class="form-rij">
       <label class="veld">Zaaidatum<input type="date" name="zaaidatum" value="${escape(gewas.zaaidatum || "")}"></label>
@@ -1692,7 +1700,7 @@ document.addEventListener("change", e => {
 });
 
 // service worker registreren (offline gebruik) + automatisch herladen bij nieuwe versie
-const APP_VERSIE = "2.14";
+const APP_VERSIE = "2.15";
 if ("serviceWorker" in navigator) {
   navigator.serviceWorker.register("sw.js").catch(() => {});
   let reedsHerladen = false;
