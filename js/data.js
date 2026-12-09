@@ -123,6 +123,10 @@ const COMPANION = {
     goed: ["wortel", "radijs", "aardbei", "komkommer", "ui", "biet"],
     slecht: ["peterselie"]
   },
+  "artisjok": {
+    goed: ["sla", "erwt", "radijs", "bonen"],
+    slecht: ["venkel"]
+  },
   "kool": {
     goed: ["ui", "selderij", "biet", "dille", "kamille", "munt", "aardappel"],
     slecht: ["tomaat", "venkel", "aardbei", "stokboon"]
@@ -223,7 +227,7 @@ const PLANTAFSTAND = {
   "koolrabi": 30, "radijs": 5, "rucola": 15,
   "boon": 12, "erwt": 6, "tuinboon": 20,
   "komkommer": 50, "courgette": 90, "pompoen": 120, "meloen": 60,
-  "sla": 25, "andijvie": 30, "witlof": 30,
+  "sla": 25, "andijvie": 30, "witlof": 30, "artisjok": 90,
   "ui": 10, "knoflook": 10, "prei": 15, "sjalot": 10,
   "wortel": 5, "pastinaak": 10, "venkel": 25,
   "biet": 10, "spinazie": 12, "snijbiet": 30,
@@ -243,7 +247,7 @@ function plantAfstand(naam) {
 // Zaaimaanden per soort (zaai of plant, NL klimaat; onbekende soorten krijgen geen zaai-advies).
 const ZAAIMAANDEN = {
   "tomaat": [2, 3], "paprika": [2], "peper": [2], "aubergine": [2],
-  "sla": [3, 4, 5, 6, 7, 8], "andijvie": [5, 6, 7], "witlof": [5, 6],
+  "sla": [3, 4, 5, 6, 7, 8], "andijvie": [5, 6, 7], "witlof": [5, 6], "artisjok": [2, 3, 4],
   "radijs": [3, 4, 5, 6, 7, 8], "wortel": [3, 4, 5, 6], "pastinaak": [3, 4],
   "biet": [4, 5, 6, 7], "spinazie": [3, 4, 8], "snijbiet": [4, 5, 6],
   "tuinboon": [11, 12, 2, 3, 4, 5], "erwt": [3, 4, 5], "boon": [4, 5, 6], "sperziebon": [4, 5, 6],
@@ -265,7 +269,7 @@ function zaaiMaanden(naam) {
 
 // Houdbaarheid van zaden in jaren, goed bewaard (koel, donker, droog).
 const ZAADHOUDBAARHEID = {
-  "tuinboon": 4,
+  "tuinboon": 4, "artisjok": 3,
   "ui": 1, "prei": 1, "sjalot": 1, "pastinaak": 1,
   "peterselie": 2, "spinazie": 2, "snijbiet": 2,
   "mais": 3,
@@ -321,6 +325,11 @@ const BEWAREN = [
   { naam: "Courgette", methodes: [
     { manier: "Invriezen", duur: "10–12 maanden", hoe: "In stukken of geraspt (voor in soep/cake), eventueel eerst licht gestoofd." },
     { manier: "Inleggen", duur: "12 maanden", hoe: "Als pickles of in chutney — kleine exemplaren zijn hiervoor het best." }
+  ]},
+  { naam: "Artisjok", methodes: [
+    { manier: "Verse bloemknoppen", duur: "1\u20132 weken", hoe: "Koele plek of koelkast, steel eraan. Niet wassen voor bewaren." },
+    { manier: "Meerjarig in de grond", duur: "jaren", hoe: "Artisjok is vast: na de oogst terugsnoeien en in de winter mulchen met stro of blad. Elke 3\u20134 jaar scheuren en verjongen." },
+    { manier: "Zaad bewaren", duur: "2\u20133 jaar", hoe: "Schermen laten uitbloeien en uitdrogen, zaad oogsten nadrogen \u2014 let op: kruist met kardoen en andere artisjokken in de buurt." }
   ]},
   { naam: "Lufa (spons)", methodes: [
     { manier: "Spons oogsten", duur: "seizoen", hoe: "Vrucht laten volgroeien tot de schil geel/bruin wordt en licht aanvoelt; bij nat najaar binnen nadrrogen. Jong oogsten kan ook: eten als courgette." },
