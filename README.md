@@ -19,6 +19,7 @@ Installeerbaar op je telefoon (PWA), werkt ook offline, en je gegevens blijven o
 - **Companion planting (buren)** — goede en slechte buurgewassen, ook als hint bij je eigen gewassen
 - **Zaadtrommel** — beheer je (zelf geoogste) zaadzakjes met ras, herkomst (gekocht/zelf geoogst) en foto: de app rekent per soort uit hoelang het zaad nog houdbaar is, waarschuwt als het bijna verloopt en zet zaden die je deze maand kunt zaaien bovenaan. Log je een zaai, dan vraagt de app hoeveel van het zakje je gebruikte (25/50/75/100%) — leeg zakje verdwijnt automatisch
 - **Plagen & ziektes** — naslag met herkenning en biologische aanpak
+- **Oogsttotaal** — onder Meer: het totale gewicht van alles wat je hebt geoogst (kg en gram opgeteld), met uitsplitsing per jaar en aantal registraties
 - **Back-up** — exporteer/importeer je gegevens als JSON-bestand (bijv. om in Google Drive te bewaren)
 
 ## Installatie op je telefoon
