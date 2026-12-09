@@ -246,7 +246,7 @@ const ZAAIMAANDEN = {
   "sla": [3, 4, 5, 6, 7, 8], "andijvie": [5, 6, 7], "witlof": [5, 6],
   "radijs": [3, 4, 5, 6, 7, 8], "wortel": [3, 4, 5, 6], "pastinaak": [3, 4],
   "biet": [4, 5, 6, 7], "spinazie": [3, 4, 8], "snijbiet": [4, 5, 6],
-  "erwt": [3, 4, 5], "boon": [4, 5, 6], "sperziebon": [4, 5, 6],
+  "tuinboon": [11, 12, 2, 3, 4, 5], "erwt": [3, 4, 5], "boon": [4, 5, 6], "sperziebon": [4, 5, 6],
   "mais": [5], "komkommer": [4, 5], "courgette": [5], "pompoen": [5], "meloen": [4, 5],
   "ui": [4, 8], "sjalot": [4], "knoflook": [10, 11], "prei": [3, 4],
   "kool": [4, 5, 6], "paksoi": [6, 7, 8], "spruit": [4, 5], "koolrabi": [4, 5, 6],
