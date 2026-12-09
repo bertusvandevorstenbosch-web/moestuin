@@ -477,6 +477,7 @@ views.perken = function () {
           </div>
         </div>
         ${waarschuwingen.map(w => `<div class="waarschuwing">⚠️ ${escape(w)}</div>`).join("")}
+        ${succesieTip(p.id)}
       </div>`;
   }).join("");
 
@@ -524,6 +525,27 @@ function vruchtwisselingsCheck(perkId) {
   return waarschuwingen;
 }
 
+// succesie: wat kan er nog na een afgeronde teelt op dit perk?
+function succesieTip(perkId) {
+  const jaar = new Date().getFullYear();
+  const klaar = data.gewassen.filter(g => g.perkId === perkId && g.status === "klaar" && (g.jaar || jaar) === jaar);
+  if (!klaar.length) return "";
+  const maand = new Date().getMonth() + 1;
+  const schema = ZAAISCHEMA[maand];
+  const delen = [`✅ ${klaar.map(g => g.naam).join(", ")} ${klaar.length === 1 ? "is klaar" : "zijn klaar"} — hier kan nog iets nieuws in.`];
+  if (schema.zaai.length) {
+    delen.push(`Nog te zaaien in ${MAANDNAMEN[maand - 1]}: ${schema.zaai.join(", ")}.`);
+  }
+  const zaadNu = data.zaden.filter(kanNuGezaaid).map(z => z.soort);
+  if (zaadNu.length) {
+    delen.push(`🌱 In je zaadtrommel klaar om nu te zaaien: ${zaadNu.join(", ")}.`);
+  }
+  if (!schema.zaai.length && !zaadNu.length) {
+    delen.push(`Doorzaaien is in ${MAANDNAMEN[maand - 1]} lastig — denk alvast aan volgend voorjaar (vruchtwisseling!).`);
+  }
+  return `<div class="ok-melding" style="margin-top:8px;">${escape(delen.join(" "))}</div>`;
+}
+
 // ---------- GEWASSEN ----------
 views.gewassen = function () {
   const lijst = data.gewassen.slice().sort((a, b) => (b.jaar || 0) - (a.jaar || 0)).map(g => {
@@ -559,8 +581,74 @@ views.gewassen = function () {
   return `
     <div class="sectie-kop"><h2>Gewassen</h2>
       <button class="knop klein" data-nieuw-gewas>+ Nieuw gewas</button></div>
-    ${lijst || '<div class="kaart"><div class="leeg">Nog geen gewassen. Voeg je eerste gewas toe!</div></div>'}`;
+    ${lijst || '<div class="kaart"><div class="leeg">Nog geen gewassen. Voeg je eerste gewas toe!</div></div>'}
+    ${oogstJaarOverJaarHtml()}`;
 };
+
+// jaar-over-jaar: oogsttotalen per jaar, met verschil t.o.v. het jaar ervoor
+function oogstJaarOverJaarHtml() {
+  if (!data.oogsten.length) return "";
+  const ditJaar = new Date().getFullYear();
+  const jaren = {};
+  for (const o of data.oogsten) {
+    const g = data.gewassen.find(x => x.id === o.cropId);
+    if (!g) continue;
+    const jaar = g.jaar || ditJaar;
+    const sleutel = g.naam + (g.ras ? " (" + g.ras + ")" : "");
+    const j = jaren[jaar] = jaren[jaar] || {};
+    const e = j[sleutel] = j[sleutel] || { gram: 0, stuks: 0, ruw: {} };
+    const hoev = parseFloat(o.hoeveelheid) || 0;
+    if (o.eenheid === "kg") e.gram += hoev * 1000;
+    else if (o.eenheid === "gram") e.gram += hoev;
+    else e.stuks += hoev;
+    e.ruw[o.eenheid] = (e.ruw[o.eenheid] || 0) + hoev;
+  }
+  const gesorteerd = Object.keys(jaren).sort().reverse();
+  if (!gesorteerd.length) return "";
+  const nl = n => n.toLocaleString("nl-NL", { maximumFractionDigits: 2 });
+  const totaalTekst = e => {
+    const delen = [];
+    if (e.gram >= 1000) delen.push(nl(e.gram / 1000) + " kg");
+    else if (e.gram > 0) delen.push(nl(e.gram) + " gram");
+    if (e.stuks > 0) delen.push(nl(e.stuks) + " stuks");
+    return delen.join(" · ") || "—";
+  };
+  const verschil = (nu, vorig, vorigJaarNaam) => {
+    if (!vorig || vorig <= 0 || !nu) return "";
+    const pct = Math.round((nu - vorig) / vorig * 100);
+    if (pct === 0) return "";
+    const omhoog = pct > 0;
+    return ` <span style="color:var(--${omhoog ? "groen" : "rood"}); font-weight:600;">${omhoog ? "▲" : "▼"} ${omhoog ? "+" : "−"}${Math.abs(pct)}% t.o.v. ${vorigJaarNaam}</span>`;
+  };
+  const rijen = gesorteerd.map(jaar => {
+    const e = jaren[jaar];
+    const vorigJaarNaam = gesorteerd[gesorteerd.indexOf(jaar) + 1];
+    const vorigJaar = vorigJaarNaam ? jaren[vorigJaarNaam] : null;
+    const som = k => Object.values(e).reduce((s, x) => s + x[k], 0);
+    const somVorig = vorigJaar
+      ? { gram: Object.values(vorigJaar).reduce((s, x) => s + x.gram, 0), stuks: Object.values(vorigJaar).reduce((s, x) => s + x.stuks, 0) }
+      : null;
+    const nuTotaal = { gram: som("gram"), stuks: som("stuks") };
+    const vergelijk = nuTotaal.gram > 0 || (somVorig && somVorig.gram > 0) ? "gram" : "stuks";
+    const regels = Object.entries(e).map(([sleutel, x]) => {
+      const vorig = vorigJaar && vorigJaar[sleutel];
+      const d = vorig ? (vergelijk === "gram" ? verschil(x.gram, vorig.gram, vorigJaarNaam) : verschil(x.stuks, vorig.stuks, vorigJaarNaam)) : "";
+      return `<div class="sub" style="margin-top:2px;">${escape(sleutel)}: ${totaalTekst(x)}${d}</div>`;
+    }).join("");
+    return `
+      <h3 style="margin-top:14px;">${jaar}</h3>
+      ${regels}
+      <div class="sub" style="margin-top:6px; font-weight:600; color:var(--donker);">
+        Totaal: ${totaalTekst(nuTotaal)}${somVorig ? (vergelijk === "gram" ? verschil(nuTotaal.gram, somVorig.gram, vorigJaarNaam) : verschil(nuTotaal.stuks, somVorig.stuks, vorigJaarNaam)) : ""}
+      </div>`;
+  }).join("");
+  return `
+    <div class="kaart" style="margin-top:16px;">
+      <h2>📊 Jaar-over-jaar</h2>
+      <p style="font-size:0.85rem; color:var(--grijs);">Je oogsttotalen per jaar — heb je het beter gedaan dan vorig jaar?</p>
+      ${rijen}
+    </div>`;
+}
 
 function gewasFormulier(gewas) {
   gewas = gewas || {};
@@ -887,10 +975,16 @@ function zaadStatus(z) {
 
 function zaadFormulier(z) {
   z = z || {};
+  const eigen = z.bron === "eigen";
   return `
     <label class="veld">Soort<input name="soort" required value="${escape(z.soort || "")}" placeholder="bijv. wortel melange"></label>
-    <label class="veld">Verpakkingsdatum<input type="date" name="verpakkingsdatum" required value="${escape(z.verpakkingsdatum || vandaagISO())}"></label>
-    <label class="veld">Opmerking (optioneel)<input name="opmerking" value="${escape(z.opmerking || "")}" placeholder="bijv. zelf geoogst 2025"></label>
+    <label class="veld">Ras (optioneel)<input name="ras" value="${escape(z.ras || "")}" placeholder="bijv. Berlicum"></label>
+    <label class="veld">Herkomst<select name="bron">
+      <option value="gekocht" ${!eigen ? "selected" : ""}>Gekocht</option>
+      <option value="eigen" ${eigen ? "selected" : ""}>Zelf geoogst</option>
+    </select></label>
+    <label class="veld">${eigen ? "Oogstdatum" : "Verpakkingsdatum"}<input type="date" name="verpakkingsdatum" required value="${escape(z.verpakkingsdatum || vandaagISO())}"></label>
+    <label class="veld">Opmerking (optioneel)<input name="opmerking" value="${escape(z.opmerking || "")}" placeholder="bijv. uit adventskalender"></label>
     <p style="font-size:0.85rem; color:var(--grijs);">De app rekent de houdbaarheid zelf uit per soort (ui ±1 jaar, koriander ±4 jaar, tomaat ±6 jaar…).</p>`;
 }
 
@@ -907,6 +1001,8 @@ function zaadDetailHtml(z) {
   return `
     <div style="font-size:0.9rem; line-height:1.6;">
       ${rij("Gezin", familie.charAt(0).toUpperCase() + familie.slice(1))}
+      ${z.ras ? rij("Ras", escape(z.ras)) : ""}
+      ${rij("Herkomst", z.bron === "eigen" ? "zelf geoogst" : "gekocht")}
       ${rij("Zaaimaanden", zaaiTekst(z) ? escape(zaaiTekst(z)) : "<span style='color:var(--grijs)'>nog niet in de kennisbank</span>")}
       ${rij("Zaaidiepte", info.diepte === 0 ? "niet (of amper) afdekken — lichtkiemer" : info.diepte + " cm")}
       ${rij("Kiemtemperatuur", escape(info.kiem))}
@@ -949,8 +1045,8 @@ views.zaadtrommel = function () {
       <div class="kaart">
         <div class="item">
           <div class="info" data-zaad-info="${z.id}" style="cursor:pointer;">
-            <div class="titel">🫙 ${escape(z.soort)}</div>
-            <div class="sub">verpakt ${mooieDatumJaar(z.verpakkingsdatum)}${z.opmerking ? " · " + escape(z.opmerking) : ""}</div>
+            <div class="titel">🫙 ${escape(z.soort)}${z.ras ? ` <small>(${escape(z.ras)})</small>` : ""}</div>
+            <div class="sub">${z.bron === "eigen" ? "geoogst" : "verpakt"} ${mooieDatumJaar(z.verpakkingsdatum)}${z.opmerking ? " · " + escape(z.opmerking) : ""}</div>
             <span class="badge ${s.klasse}" style="margin-top:4px;">${escape(s.tekst)}</span>
             <div class="sub" style="margin-top:4px;">${zaai ? "🌱 zaaien: " + escape(zaai) : "<span style='color:var(--grijs)'>zaaitijd nog niet in de kennisbank</span>"}</div>
           </div>
@@ -1387,7 +1483,8 @@ document.getElementById("inhoud").addEventListener("click", e => {
   if (d.nieuwZaad !== undefined) {
     return openModal("Nieuw zakje zaad", zaadFormulier(), w => {
       data.zaden.push({
-        id: uid(), soort: w.soort, verpakkingsdatum: w.verpakkingsdatum, opmerking: w.opmerking
+        id: uid(), soort: w.soort, ras: w.ras, bron: w.bron === "eigen" ? "eigen" : "gekocht",
+        verpakkingsdatum: w.verpakkingsdatum, opmerking: w.opmerking
       });
       bewaar(); render(); toast("Zakje toegevoegd \ud83e\udeb5");
     });
@@ -1395,7 +1492,10 @@ document.getElementById("inhoud").addEventListener("click", e => {
   if (d.bewerkZaad) {
     const z = data.zaden.find(x => x.id === d.bewerkZaad);
     return openModal("Zakje bewerken", zaadFormulier(z), w => {
-      Object.assign(z, { soort: w.soort, verpakkingsdatum: w.verpakkingsdatum, opmerking: w.opmerking });
+      Object.assign(z, {
+        soort: w.soort, ras: w.ras, bron: w.bron === "eigen" ? "eigen" : "gekocht",
+        verpakkingsdatum: w.verpakkingsdatum, opmerking: w.opmerking
+      });
       bewaar(); render(); toast("Zakje bijgewerkt");
     });
   }
@@ -1460,7 +1560,7 @@ document.addEventListener("change", e => {
 });
 
 // service worker registreren (offline gebruik) + automatisch herladen bij nieuwe versie
-const APP_VERSIE = "2.9";
+const APP_VERSIE = "2.10";
 if ("serviceWorker" in navigator) {
   navigator.serviceWorker.register("sw.js").catch(() => {});
   let reedsHerladen = false;
