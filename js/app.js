@@ -1057,8 +1057,33 @@ function zaadFormulier(z) {
       <option value="eigen" ${eigen ? "selected" : ""}>Zelf geoogst</option>
     </select></label>
     <label class="veld">${eigen ? "Oogstdatum" : "Verpakkingsdatum"}<input type="date" name="verpakkingsdatum" required value="${escape(z.verpakkingsdatum || vandaagISO())}"></label>
+    <label class="veld">Inhoud van zakje (%)<input type="number" name="hoeveelheid" min="1" max="100" value="${z.hoeveelheid ?? 100}"></label>
     <label class="veld">Opmerking (optioneel)<input name="opmerking" value="${escape(z.opmerking || "")}" placeholder="bijv. uit adventskalender"></label>
     <p style="font-size:0.85rem; color:var(--grijs);">De app rekent de houdbaarheid zelf uit per soort (ui ±1 jaar, koriander ±4 jaar, tomaat ±6 jaar…).</p>`;
+}
+
+// zakjes die bij een gewas horen (wederzijdse substring, zoals de kennisbank)
+function zaadKandidatenVoorGewas(gewasNaam) {
+  const b = (gewasNaam || "").toLowerCase();
+  if (!b) return [];
+  return data.zaden.filter(z => {
+    const a = z.soort.toLowerCase();
+    return (z.hoeveelheid ?? 100) > 0 && (a.includes(b) || b.includes(a));
+  });
+}
+
+function zaadGebruikFormulier(kandidaten) {
+  return `
+    ${kandidaten.length > 1 ? `<label class="veld">Welk zakje?<select name="zaadId">${kandidaten.map(z =>
+      `<option value="${z.id}">${escape(z.soort)}${z.ras ? " (" + escape(z.ras) + ")" : ""} — nog ±${z.hoeveelheid ?? 100}%</option>`).join("")}</select></label>` : ""}
+    <label class="veld">Hoeveel van het zakje heb je gebruikt?<select name="gebruikt">
+      <option value="0">niets registreren</option>
+      <option value="25">25%</option>
+      <option value="50">50%</option>
+      <option value="75">75%</option>
+      <option value="100">100% — zakje is op</option>
+    </select></label>
+    <p style="font-size:0.85rem; color:var(--grijs);">Leeg zakje? Dan verdwijnt het automatisch uit de zaadtrommel.</p>`;
 }
 
 function kanNuGezaaid(z) {
@@ -1076,6 +1101,7 @@ function zaadDetailHtml(z) {
       ${rij("Gezin", familie.charAt(0).toUpperCase() + familie.slice(1))}
       ${z.ras ? rij("Ras", escape(z.ras)) : ""}
       ${rij("Herkomst", z.bron === "eigen" ? "zelf geoogst" : "gekocht")}
+      ${rij("Inhoud", "±" + (z.hoeveelheid ?? 100) + "% van het zakje")}
       ${rij("Zaaimaanden", zaaiTekst(z) ? escape(zaaiTekst(z)) : "<span style='color:var(--grijs)'>nog niet in de kennisbank</span>")}
       ${rij("Zaaidiepte", info.diepte === 0 ? "niet (of amper) afdekken — lichtkiemer" : info.diepte + " cm")}
       ${rij("Kiemtemperatuur", escape(info.kiem))}
@@ -1119,7 +1145,7 @@ views.zaadtrommel = function () {
         <div class="item">
           <div class="info" data-zaad-info="${z.id}" style="cursor:pointer;">
             <div class="titel">🫙 ${escape(z.soort)}${z.ras ? ` <small>(${escape(z.ras)})</small>` : ""}</div>
-            <div class="sub">${z.bron === "eigen" ? "geoogst" : "verpakt"} ${mooieDatumJaar(z.verpakkingsdatum)}${z.opmerking ? " · " + escape(z.opmerking) : ""}</div>
+            <div class="sub">${z.bron === "eigen" ? "geoogst" : "verpakt"} ${mooieDatumJaar(z.verpakkingsdatum)}${(z.hoeveelheid ?? 100) < 100 ? " · nog ±" + z.hoeveelheid + "% over" : ""}${z.opmerking ? " · " + escape(z.opmerking) : ""}</div>
             <span class="badge ${s.klasse}" style="margin-top:4px;">${escape(s.tekst)}</span>
             <div class="sub" style="margin-top:4px;">${zaai ? "🌱 zaaien: " + escape(zaai) : "<span style='color:var(--grijs)'>zaaitijd nog niet in de kennisbank</span>"}</div>
           </div>
@@ -1485,6 +1511,25 @@ document.getElementById("inhoud").addEventListener("click", e => {
         type: w.type, tekst: w.tekst, foto: foto || null
       });
       bewaar(); render(); toast("Notitie toegevoegd");
+      if (w.type !== "zaai" || !w.cropId) return;
+      const gewas = data.gewassen.find(x => x.id === w.cropId);
+      const kandidaten = gewas ? zaadKandidatenVoorGewas(gewas.naam) : [];
+      if (!kandidaten.length) return;
+      setTimeout(() => {
+        openModal("Zakje bijwerken", zaadGebruikFormulier(kandidaten), v => {
+          const z = data.zaden.find(x => x.id === (v.zaadId || kandidaten[0].id));
+          if (!z) return;
+          const gebruikt = parseInt(v.gebruikt, 10) || 0;
+          if (!gebruikt) return;
+          z.hoeveelheid = Math.max(0, (z.hoeveelheid ?? 100) - gebruikt);
+          if (z.hoeveelheid <= 0) {
+            data.zaden = data.zaden.filter(x => x.id !== z.id);
+            bewaar(); render(); toast(`${z.soort}: zakje op — verwijderd uit de zaadtrommel 🫙`);
+          } else {
+            bewaar(); render(); toast(`${z.soort}: nog ±${z.hoeveelheid}% over`);
+          }
+        });
+      }, 0);
     });
   }
   if (d.verwijderLog) {
@@ -1560,7 +1605,9 @@ document.getElementById("inhoud").addEventListener("click", e => {
     return openModal("Nieuw zakje zaad", zaadFormulier(), w => {
       data.zaden.push({
         id: uid(), soort: w.soort, ras: w.ras, bron: w.bron === "eigen" ? "eigen" : "gekocht",
-        verpakkingsdatum: w.verpakkingsdatum, opmerking: w.opmerking
+        verpakkingsdatum: w.verpakkingsdatum,
+        hoeveelheid: Math.min(100, Math.max(1, parseInt(w.hoeveelheid, 10) || 100)),
+        opmerking: w.opmerking
       });
       bewaar(); render(); toast("Zakje toegevoegd \ud83e\udeb5");
     });
@@ -1570,7 +1617,9 @@ document.getElementById("inhoud").addEventListener("click", e => {
     return openModal("Zakje bewerken", zaadFormulier(z), w => {
       Object.assign(z, {
         soort: w.soort, ras: w.ras, bron: w.bron === "eigen" ? "eigen" : "gekocht",
-        verpakkingsdatum: w.verpakkingsdatum, opmerking: w.opmerking
+        verpakkingsdatum: w.verpakkingsdatum,
+        hoeveelheid: Math.min(100, Math.max(1, parseInt(w.hoeveelheid, 10) || 100)),
+        opmerking: w.opmerking
       });
       bewaar(); render(); toast("Zakje bijgewerkt");
     });
@@ -1643,7 +1692,7 @@ document.addEventListener("change", e => {
 });
 
 // service worker registreren (offline gebruik) + automatisch herladen bij nieuwe versie
-const APP_VERSIE = "2.13";
+const APP_VERSIE = "2.14";
 if ("serviceWorker" in navigator) {
   navigator.serviceWorker.register("sw.js").catch(() => {});
   let reedsHerladen = false;

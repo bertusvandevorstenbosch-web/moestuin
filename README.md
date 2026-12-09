@@ -17,7 +17,7 @@ Installeerbaar op je telefoon (PWA), werkt ook offline, en je gegevens blijven o
 - **Vruchtwisseling** — waarschuwing als een gewasfamilie twee jaar achter elkaar op hetzelfde perk staat
 - **Succesie-tips** — na een afgeronde teelt op een perk: wat kun je daar nog deze maand zaaien, meteen met zaden uit je zaadtrommel; komt een teelt binnenkort naar verwachting klaar, dan krijg je een vooruitblik wat je daarna kunt zaaien en wanneer je kunt starten met voorzaaien in trays
 - **Companion planting (buren)** — goede en slechte buurgewassen, ook als hint bij je eigen gewassen
-- **Zaadtrommel** — beheer je (zelf geoogste) zaadzakjes met ras en herkomst (gekocht/zelf geoogst): de app rekent per soort uit hoelang het zaad nog houdbaar is, waarschuwt als het bijna verloopt en zet zaden die je deze maand kunt zaaien bovenaan
+- **Zaadtrommel** — beheer je (zelf geoogste) zaadzakjes met ras en herkomst (gekocht/zelf geoogst): de app rekent per soort uit hoelang het zaad nog houdbaar is, waarschuwt als het bijna verloopt en zet zaden die je deze maand kunt zaaien bovenaan. Log je een zaai, dan vraagt de app hoeveel van het zakje je gebruikte (25/50/75/100%) — leeg zakje verdwijnt automatisch
 - **Plagen & ziektes** — naslag met herkenning en biologische aanpak
 - **Back-up** — exporteer/importeer je gegevens als JSON-bestand (bijv. om in Google Drive te bewaren)
 
