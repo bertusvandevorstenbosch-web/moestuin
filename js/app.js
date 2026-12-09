@@ -459,6 +459,11 @@ function perkNaam(perkId) {
   return p ? p.naam : "hele tuin";
 }
 
+function perkKleurTint(perkId) {
+  const p = data.perken.find(x => x.id === perkId);
+  return p && p.kleur ? `background:${p.kleur}1f;` : "";
+}
+
 views.perken = function () {
   const lijst = data.perken.map(p => {
     const gewassen = data.gewassen.filter(g => g.perkId === p.id && !teeltAfgerond(g));
@@ -467,7 +472,7 @@ views.perken = function () {
       <div class="kaart">
         <div class="item">
           <div class="info">
-            <div class="titel">${escape(p.naam)}</div>
+            <div class="titel">${p.kleur ? `<span style="display:inline-block;width:12px;height:12px;border-radius:3px;background:${p.kleur};border:1px solid var(--rand);vertical-align:middle;margin-right:6px;"></span>` : ""}${escape(p.naam)}</div>
             <div class="sub">${gewassen.length ? gewassen.map(g => escape(g.naam)).join(", ") : "leeg"}${p.breedte && p.lengte ? " · " + p.breedte + "×" + p.lengte + " cm" : ""}${p.opmerking ? " · " + escape(p.opmerking) : ""}</div>
           </div>
           <div class="acties">
@@ -500,7 +505,8 @@ function perkFormulier(perk) {
       <label class="veld">Breedte (cm)<input type="number" name="breedte" min="0" value="${perk.breedte || ""}" placeholder="bijv. 120"></label>
       <label class="veld">Lengte (cm)<input type="number" name="lengte" min="0" value="${perk.lengte || ""}" placeholder="bijv. 240"></label>
     </div>
-    <label class="veld">Opmerking (optioneel)<input name="opmerking" value="${escape(perk.opmerking || "")}" placeholder="bijv. zandgrond, halfdag zon"></label>`;
+    <label class="veld">Opmerking (optioneel)<input name="opmerking" value="${escape(perk.opmerking || "")}" placeholder="bijv. zandgrond, halfdag zon"></label>
+    <label class="veld">Kleur (lichte tint op de gewaskaartjes van dit perk)<input type="color" name="kleur" value="${perk.kleur || "#e8f5e9"}"><small>Houd het licht en pastel — de app moet rustig ogen</small></label>`;
 }
 
 // vruchtwisseling: zelfde familie twee jaar achter elkaar op hetzelfde perk
@@ -682,13 +688,13 @@ views.gewassen = function () {
         </div>
         <span class="badge ${statusKleur}">${escape(g.status)}</span>
       </div>`;
-    if (!open) return scheiding + `<div class="kaart" style="padding:8px 12px;">${kop}</div>`;
+    if (!open) return scheiding + `<div class="kaart" style="${perkKleurTint(g.perkId)}padding:8px 12px;">${kop}</div>`;
     const comp = vindCompanions(g.naam);
     const compRegel = comp
       ? `<div class="sub" style="margin-top:6px;"><span style="color:var(--groen);">✓ goed bij:</span> ${comp.goed.map(escape).join(", ") || "—"}<br><span style="color:var(--rood);">✗ vermijd:</span> ${comp.slecht.map(escape).join(", ")}</div>`
       : "";
     return `${scheiding}
-      <div class="kaart">
+      <div class="kaart" style="${perkKleurTint(g.perkId)}">
         ${kop}
         <div class="sub" style="margin-top:4px;">${escape(familie)} · ${g.jaar || new Date().getFullYear()}
           ${g.zaaidatum ? " · gezaaid " + mooieDatum(g.zaaidatum) : ""}${g.oogstDatum ? " · oogst " + mooieDatum(g.oogstDatum) : ""}</div>
@@ -1582,7 +1588,7 @@ document.getElementById("inhoud").addEventListener("click", e => {
   if (d.nieuwPerk !== undefined || d.nieuwPerk === "") {
     return openModal("Nieuw perk", perkFormulier(), w => {
       data.perken.push({
-        id: uid(), naam: w.naam, soort: w.soort || "buiten", opmerking: w.opmerking,
+        id: uid(), naam: w.naam, soort: w.soort || "buiten", opmerking: w.opmerking, kleur: w.kleur || null,
         breedte: parseInt(w.breedte, 10) || null,
         lengte: parseInt(w.lengte, 10) || null
       });
@@ -1593,7 +1599,7 @@ document.getElementById("inhoud").addEventListener("click", e => {
     const perk = data.perken.find(p => p.id === d.bewerkPerk);
     return openModal("Perk bewerken", perkFormulier(perk), w => {
       Object.assign(perk, {
-        naam: w.naam, soort: w.soort || "buiten", opmerking: w.opmerking,
+        naam: w.naam, soort: w.soort || "buiten", opmerking: w.opmerking, kleur: w.kleur || null,
         breedte: parseInt(w.breedte, 10) || null,
         lengte: parseInt(w.lengte, 10) || null
       });
@@ -1930,7 +1936,7 @@ document.addEventListener("change", e => {
 });
 
 // service worker registreren (offline gebruik) + automatisch herladen bij nieuwe versie
-const APP_VERSIE = "2.29";
+const APP_VERSIE = "2.31";
 if ("serviceWorker" in navigator) {
   navigator.serviceWorker.register("sw.js").catch(() => {});
   let reedsHerladen = false;
