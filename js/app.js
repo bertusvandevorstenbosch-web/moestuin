@@ -25,7 +25,7 @@ function bewaar() {
   }
 }
 
-function leesAfbeelding(bestand, maxZijde = 900) {
+function leesAfbeelding(bestand, maxZijde = 600) {
   return new Promise((oplossing, afwijzing) => {
     if (!bestand) return oplossing(null);
     const lezer = new FileReader();
@@ -1466,9 +1466,44 @@ views.meer = function () {
     ${views[meerSubtab]()}`;
 };
 
+// opslagverbruik: JSON-grootte van de data, foto's apart geteld (localStorage-limiet is ±5 MB)
+function opslagInfo() {
+  const json = JSON.stringify(data);
+  let fotos = 0;
+  const tel = v => { if (typeof v === "string" && v.startsWith("data:image")) fotos += v.length; };
+  data.gewassen.forEach(g => { tel(g.fotoVoor); tel(g.fotoAchter); });
+  data.logboek.forEach(l => tel(l.foto));
+  data.zaden.forEach(z => tel(z.foto));
+  const totaal = json.length;
+  return { tekst: totaal - fotos, fotos, totaal, limiet: 5 * 1024 * 1024 };
+}
+
+function fmtKb(bytes) {
+  return bytes >= 1024 * 1024 ? (bytes / (1024 * 1024)).toFixed(1).replace(".", ",") + " MB"
+    : Math.round(bytes / 1024) + " kB";
+}
+
+function opslagKaart() {
+  const o = opslagInfo();
+  const pct = Math.min(100, Math.round(o.totaal / o.limiet * 100));
+  const kleur = pct > 85 ? "var(--rood)" : pct > 60 ? "var(--oranje)" : "var(--groen)";
+  return `
+    <div class="kaart">
+      <h2>💾 Opslag</h2>
+      <p style="font-size:0.85rem; color:var(--grijs); margin-bottom:8px;">
+        Tekst en foto's samen: <strong>${fmtKb(o.totaal)}</strong> van de ±5 MB die een app mag gebruiken
+        (${fmtKb(o.tekst)} gegevens + ${fmtKb(o.fotos)} foto's).</p>
+      <div style="background:var(--achtergrond); border-radius:6px; height:10px; overflow:hidden; margin-bottom:6px;">
+        <div style="background:${kleur}; width:${pct}%; height:100%;"></div>
+      </div>
+      <p style="font-size:0.78rem; color:var(--grijs);">${pct}% gebruikt${pct > 85 ? " — maak een back-up en overweeg foto's te verwijderen" : ""}</p>
+    </div>`;
+}
+
 views.beheer = function () {
   return `
     ${oogstGewichtKaart()}
+    ${opslagKaart()}
     <div class="kaart">
       <h2>📊 Seizoensexport</h2>
       <p style="font-size:0.85rem; color:var(--grijs); margin-bottom:10px;">
@@ -1936,7 +1971,7 @@ document.addEventListener("change", e => {
 });
 
 // service worker registreren (offline gebruik) + automatisch herladen bij nieuwe versie
-const APP_VERSIE = "2.31";
+const APP_VERSIE = "2.32";
 if ("serviceWorker" in navigator) {
   navigator.serviceWorker.register("sw.js").catch(() => {});
   let reedsHerladen = false;
