@@ -24,7 +24,7 @@ Installeerbaar op je telefoon (PWA), werkt ook offline, en je gegevens blijven o
 
 ## Structuur
 
-De hoofdbalk houdt het dagelijks werk bij elkaar: **Start · Taken · Gewassen · Perken · Trommel · Meer**. Al het naslag en beheer zit in Meer, met een eigen subtab-rij: **Beheer** (oogsttotaal, seizoensexport, back-up), Planner, Logboek, Kalender, Buren, Plagen, Bewaren en Compost.
+De hoofdbalk houdt het dagelijks werk bij elkaar: **Start · Taken · Gewassen · Perken · Zaden · Meer**. Al het naslag en beheer zit in Meer, met een eigen subtab-rij: **Beheer** (oogsttotaal, seizoensexport, back-up), Planner, Logboek, Kalender, Buren, Plagen, Bewaren en Compost.
 
 ## Installatie op je telefoon
 
