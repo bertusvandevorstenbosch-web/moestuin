@@ -707,6 +707,7 @@ views.gewassen = function () {
               <div class="sub">${g.jaar || new Date().getFullYear()}${oogstTotaal(g.id) ? " · geoogst: " + oogstTotaal(g.id) : ""}${g.reden ? "<br>reden: " + escape(g.reden) : ""}</div>
             </div>
             <span class="badge ${g.status === "mislukt" ? "rood" : "groen"}">${escape(g.status)}</span>
+            <button class="knop klein secundair" data-bewerk-gewas="${g.id}">Bewerk</button>
             <button class="knop klein gevaar" data-verwijder-gewas="${g.id}" title="teelt volledig verwijderen">×</button>
           </div>`).join("")}
       </div>`
@@ -1829,7 +1830,7 @@ document.addEventListener("change", e => {
 });
 
 // service worker registreren (offline gebruik) + automatisch herladen bij nieuwe versie
-const APP_VERSIE = "2.23";
+const APP_VERSIE = "2.24";
 if ("serviceWorker" in navigator) {
   navigator.serviceWorker.register("sw.js").catch(() => {});
   let reedsHerladen = false;
