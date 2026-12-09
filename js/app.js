@@ -677,14 +677,26 @@ views.gewassen = function () {
       </div>`;
   }).join("");
 
-  const afgerondRegel = afgerondAantal
-    ? `<p class="sub" style="text-align:center; margin:4px 0 10px;">✅ ${afgerondAantal} afgeronde teelt${afgerondAantal === 1 ? "" : "en"} — hun oogsttotalen staan hieronder in jaar-over-jaar</p>`
+  const afgerond = data.gewassen.filter(g => g.status === "klaar");
+  const afgerondKaart = afgerond.length
+    ? `<div class="kaart">
+        <h2>✅ Afgeronde teelten</h2>
+        <p style="font-size:0.85rem; color:var(--grijs); margin-bottom:8px;">Deze staan niet meer in de tuin, maar hun oogsttotalen tellen mee in jaar-over-jaar.</p>
+        ${afgerond.map(g => `
+          <div class="item">
+            <div class="info">
+              <div class="titel">${escape(g.naam)}${g.ras ? ` <small>(${escape(g.ras)})</small>` : ""}</div>
+              <div class="sub">${g.jaar || new Date().getFullYear()}${oogstTotaal(g.id) ? " · geoogst: " + oogstTotaal(g.id) : ""}</div>
+            </div>
+            <button class="knop klein gevaar" data-verwijder-gewas="${g.id}" title="teelt volledig verwijderen">×</button>
+          </div>`).join("")}
+      </div>`
     : "";
   return `
     <div class="sectie-kop"><h2>Gewassen</h2>
       <button class="knop klein" data-nieuw-gewas>+ Nieuw gewas</button></div>
     ${lijst || (afgerondAantal ? "" : '<div class="kaart"><div class="leeg">Nog geen gewassen. Voeg je eerste gewas toe!</div></div>')}
-    ${afgerondRegel}
+    ${afgerondKaart}
     ${oogstJaarOverJaarHtml()}`;
 };
 
