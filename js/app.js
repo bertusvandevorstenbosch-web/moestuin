@@ -526,10 +526,12 @@ function vruchtwisselingsCheck(perkId) {
 }
 
 // ± wanneer is dit gewas naar verwachting klaar? (zaai/plant + groeiduur)
+// In de tray-fase (voorzaai, nog niet uitgeplant) is nog geen betrouwbare inschatting.
 function verwachteOogstDatum(g) {
   if (!g || g.status === "klaar") return null;
+  if ((g.voorzaai || g.trayDatum) && !g.uitplantDatum) return null;
   const weken = groeiduurWeken(g.naam);
-  const basis = g.zaaidatum || g.trayDatum;
+  const basis = g.zaaidatum || g.trayDatum || g.uitplantDatum;
   if (!weken || !basis) return null;
   const d = new Date(basis + "T00:00:00");
   d.setDate(d.getDate() + weken * 7);
@@ -556,6 +558,10 @@ function regelOpvolgerTaak(g) {
   const start = new Date(verwacht + "T00:00:00");
   start.setDate(start.getDate() - 28);
   const datum = start.toISOString().slice(0, 10);
+  if (datum <= vandaagISO()) {
+    if (taak) data.taken = data.taken.filter(t => t !== taak);
+    return;
+  }
   const kandidaten = zaadKandidaten(new Date(verwacht + "T00:00:00").getMonth() + 1);
   const naam = kandidaten.length
     ? "🌾 Opvolger zaaien: " + kandidaten.slice(0, 2).join(" / ") + (kandidaten.length > 2 ? " (+" + (kandidaten.length - 2) + " meer)" : "")
@@ -1715,7 +1721,7 @@ document.addEventListener("change", e => {
 });
 
 // service worker registreren (offline gebruik) + automatisch herladen bij nieuwe versie
-const APP_VERSIE = "2.16";
+const APP_VERSIE = "2.17";
 if ("serviceWorker" in navigator) {
   navigator.serviceWorker.register("sw.js").catch(() => {});
   let reedsHerladen = false;

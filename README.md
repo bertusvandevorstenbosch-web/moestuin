@@ -10,7 +10,7 @@ Installeerbaar op je telefoon (PWA), werkt ook offline, en je gegevens blijven o
 - **Gewassen** — met ras, zaaidatum, oogstdatum, status en foto's van het zadenzakje (voor- en achterkant); bij een nieuw gewas kun je direct een zakje uit de zaadtrommel kiezen (vult naam, ras én zakjefoto in)
 - **Taken** — terugkerende klussen (watergeven, wieden, bemesten) met herinnering wat er te laat is, plus eenmalige herinneringen; bij een nieuw gewas worden automatisch standaardtaken aangemaakt én een herinnering om 4 weken vóór de verwachte oogst de opvolger te zaaien
 - **Oogstregistratie** — registreer elke oogst (stuks, kg, gram, bossen, kisten); de app telt per gewas automatisch op tot een seizoentotaal
-- **Verwachte oogstdatum** — op basis van zaaidatum en groeiduur per gewas rekent de app uit wanneer een teelt ± klaar is
+- **Verwachte oogstdatum** — op basis van zaaidatum en groeiduur per gewas rekent de app uit wanneer een teelt ± klaar is (in de tray-fase nog geen inschatting; die komt zodra je uitplant of direct zaait)
 - **Jaar-over-jaar** — oogsttotalen per jaar met verschil t.o.v. het jaar ervoor: heb je het beter gedaan dan vorig jaar?
 - **Groei-logboek** — notities per gewas: zaai, kieming, oogst, plagen, opmerkingen, eventueel met foto
 - **Zaaischema** — per maand wat je in het Nederlandse klimaat kunt zaaien, planten en oogsten
