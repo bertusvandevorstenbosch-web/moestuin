@@ -265,6 +265,7 @@ function zaaiMaanden(naam) {
 
 // Houdbaarheid van zaden in jaren, goed bewaard (koel, donker, droog).
 const ZAADHOUDBAARHEID = {
+  "tuinboon": 4,
   "ui": 1, "prei": 1, "sjalot": 1, "pastinaak": 1,
   "peterselie": 2, "spinazie": 2, "snijbiet": 2,
   "mais": 3,
