@@ -272,7 +272,7 @@ views.start = function () {
         <input type="checkbox" data-afvink="${t.id}">
         <div class="info">
           <div class="naam">${escape(t.naam)}</div>
-          <div class="meta">${escape(perkNaam(t.perkId))} · elke ${t.freqDagen} d. · volgende: ${mooieDatum(t.volgendeDatum)} · ${label}</div>
+          <div class="meta">${escape(perkNaam(t.perkId))} · ${t.eenmalig ? "eenmalig" : "elke " + t.freqDagen + " d."} · volgende: ${mooieDatum(t.volgendeDatum)} · ${label}</div>
         </div>
         ${badge}${regenBadge}
       </div>`;
@@ -536,6 +536,30 @@ function verwachteOogstDatum(g) {
   return d.toISOString().slice(0, 10);
 }
 
+// eenmalige herinnering: 4 weken vóór de verwachte oogst de opvolger zaaien
+function regelOpvolgerTaak(g) {
+  let taak = data.taken.find(t => t.cropId === g.id && t.eenmalig);
+  const verwacht = verwachteOogstDatum(g);
+  if (g.status === "klaar" || !verwacht) {
+    if (taak) data.taken = data.taken.filter(t => t !== taak);
+    return;
+  }
+  const start = new Date(verwacht + "T00:00:00");
+  start.setDate(start.getDate() - 28);
+  const datum = start.toISOString().slice(0, 10);
+  const naam = "🌾 Opvolger zaaien: " + g.naam;
+  if (!taak) {
+    data.taken.push({
+      id: uid(), naam, perkId: g.perkId, cropId: g.id,
+      freqDagen: 0, volgendeDatum: datum, eenmalig: true, watertaak: false
+    });
+  } else {
+    taak.naam = naam;
+    taak.perkId = g.perkId;
+    taak.volgendeDatum = datum;
+  }
+}
+
 // succesie: wat kan er nog op dit perk — nu (klaar) of straks (voorspeld)?
 function succesieTip(perkId) {
   const jaar = new Date().getFullYear();
@@ -734,7 +758,7 @@ views.taken = function () {
         <input type="checkbox" data-afvink="${t.id}">
         <div class="info">
           <div class="naam">${escape(t.naam)}</div>
-          <div class="meta">${escape(perkNaam(t.perkId))}${gewasNaam(t) ? " · " + escape(gewasNaam(t)) : ""} · elke ${t.freqDagen} d. · volgende: ${mooieDatum(t.volgendeDatum)}</div>
+          <div class="meta">${escape(perkNaam(t.perkId))}${gewasNaam(t) ? " · " + escape(gewasNaam(t)) : ""} · ${t.eenmalig ? "eenmalig" : "elke " + t.freqDagen + " d."} · volgende: ${mooieDatum(t.volgendeDatum)}</div>
         </div>
         ${badge}
         <div class="acties">
@@ -770,7 +794,9 @@ function taakFormulier(taak) {
       <label class="veld">Volgende keer<input type="date" name="volgendeDatum" required value="${escape(taak.volgendeDatum || vandaagISO())}"></label>
     </div>
     <label class="check-rij"><input type="checkbox" name="watertaak" ${taak.watertaak ? "checked" : ""}>
-      💧 Watertaak (bijv. watergeven — app waarschuwt bij verwachte regen; niet in de kas)</label>`;
+      💧 Watertaak (bijv. watergeven — app waarschuwt bij verwachte regen; niet in de kas)</label>
+    <label class="check-rij"><input type="checkbox" name="eenmalig" ${taak.eenmalig ? "checked" : ""}>
+      🌾 Eenmalige herinnering (verdwijnt na afvinken)</label>`;
 }
 
 // ---------- LOGBOEK ----------
@@ -1331,6 +1357,7 @@ document.getElementById("inhoud").addEventListener("click", e => {
         jaar: new Date().getFullYear()
       };
       data.gewassen.push(nieuwGewas);
+      regelOpvolgerTaak(nieuwGewas);
       if (w.standaardTaken) {
         const start = vandaagISO();
         for (const s of TAAKSJABLONEN.slice(0, 3)) {
@@ -1356,6 +1383,7 @@ document.getElementById("inhoud").addEventListener("click", e => {
         fotoVoor: w.verwijderFotoVoor ? null : (fotoVoor || g.fotoVoor || null),
         fotoAchter: w.verwijderFotoAchter ? null : (fotoAchter || g.fotoAchter || null)
       });
+      regelOpvolgerTaak(g);
       bewaar(); render(); toast("Gewas bijgewerkt");
     });
   }
@@ -1363,6 +1391,7 @@ document.getElementById("inhoud").addEventListener("click", e => {
     return bevestig("Gewas verwijderen? Ook de logboeknotities blijven staan.", () => {
       data.gewassen = data.gewassen.filter(g => g.id !== d.verwijderGewas);
       data.oogsten = data.oogsten.filter(o => o.cropId !== d.verwijderGewas);
+      data.taken = data.taken.filter(t => !(t.cropId === d.verwijderGewas && t.eenmalig));
       bewaar(); render(); toast("Gewas verwijderd");
     });
   }
@@ -1398,7 +1427,7 @@ document.getElementById("inhoud").addEventListener("click", e => {
       data.taken.push({
         id: uid(), naam: w.naam, perkId: w.perkId || null, cropId: w.cropId || null,
         freqDagen: Math.max(1, parseInt(w.freqDagen, 10) || 1),
-        volgendeDatum: w.volgendeDatum, watertaak: !!w.watertaak
+        volgendeDatum: w.volgendeDatum, watertaak: !!w.watertaak, eenmalig: !!w.eenmalig
       });
       bewaar(); render(); toast("Taak toegevoegd");
     });
@@ -1409,7 +1438,7 @@ document.getElementById("inhoud").addEventListener("click", e => {
       data.taken.push({
         id: uid(), naam: w.naam, perkId: w.perkId || null, cropId: w.cropId || null,
         freqDagen: Math.max(1, parseInt(w.freqDagen, 10) || 1),
-        volgendeDatum: w.volgendeDatum
+        volgendeDatum: w.volgendeDatum, eenmalig: !!w.eenmalig
       });
       bewaar(); render(); toast("Taak toegevoegd");
     });
@@ -1420,7 +1449,7 @@ document.getElementById("inhoud").addEventListener("click", e => {
       Object.assign(t, {
         naam: w.naam, perkId: w.perkId || null, cropId: w.cropId || null,
         freqDagen: Math.max(1, parseInt(w.freqDagen, 10) || 1),
-        volgendeDatum: w.volgendeDatum, watertaak: !!w.watertaak
+        volgendeDatum: w.volgendeDatum, watertaak: !!w.watertaak, eenmalig: !!w.eenmalig
       });
       bewaar(); render(); toast("Taak bijgewerkt");
     });
@@ -1561,6 +1590,13 @@ document.getElementById("inhoud").addEventListener("change", e => {
   if (e.target.matches("input[data-afvink]")) {
     const taak = data.taken.find(t => t.id === e.target.dataset.afvink);
     if (!taak) return;
+    if (taak.eenmalig) {
+      data.taken = data.taken.filter(t => t.id !== taak.id);
+      bewaar();
+      toast(`"${taak.naam}" afgevinkt — taak afgerond 🌾`);
+      render();
+      return;
+    }
     const laatste = new Date(taak.volgendeDatum + "T00:00:00");
     const nu = new Date(vandaagISO() + "T00:00:00");
     const basis = laatste > nu ? laatste : nu;
@@ -1592,7 +1628,7 @@ document.addEventListener("change", e => {
 });
 
 // service worker registreren (offline gebruik) + automatisch herladen bij nieuwe versie
-const APP_VERSIE = "2.11";
+const APP_VERSIE = "2.12";
 if ("serviceWorker" in navigator) {
   navigator.serviceWorker.register("sw.js").catch(() => {});
   let reedsHerladen = false;

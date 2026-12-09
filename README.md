@@ -8,7 +8,7 @@ Installeerbaar op je telefoon (PWA), werkt ook offline, en je gegevens blijven o
 - **Perken** — verdeel je tuin in perken/vakken (met afmetingen in cm) en zie wat waar staat
 - **Perk-planner** — bereken hoeveel planten er in een bed passen én welke tussenteelt (companion planting) in de lege ruimte past, met visueel bed-schema
 - **Gewassen** — met ras, zaaidatum, oogstdatum, status en foto's van het zadenzakje (voor- en achterkant)
-- **Taken** — terugkerende klussen (watergeven, wieden, bemesten) met herinnering wat er te laat is; bij een nieuw gewas worden automatisch standaardtaken aangemaakt
+- **Taken** — terugkerende klussen (watergeven, wieden, bemesten) met herinnering wat er te laat is, plus eenmalige herinneringen; bij een nieuw gewas worden automatisch standaardtaken aangemaakt én een herinnering om 4 weken vóór de verwachte oogst de opvolger te zaaien
 - **Oogstregistratie** — registreer elke oogst (stuks, kg, gram, bossen, kisten); de app telt per gewas automatisch op tot een seizoentotaal
 - **Verwachte oogstdatum** — op basis van zaaidatum en groeiduur per gewas rekent de app uit wanneer een teelt ± klaar is
 - **Jaar-over-jaar** — oogsttotalen per jaar met verschil t.o.v. het jaar ervoor: heb je het beter gedaan dan vorig jaar?
