@@ -344,6 +344,31 @@ function zaadHoudbaarJaren(naam) {
   return ZAADHOUDBAARHEID_STANDAARD;
 }
 
+// Groeiduur: weken van zaai/plant tot eerste oogst (gemiddeld Nederlands klimaat,
+// buiten; voor voorzaaiers telt de binnenzaai mee). Specifieke sleutels eerst.
+const GROEIDUUR = {
+  "winterradijs": 12, "rammenas": 10,
+  "koolrabi": 10, "spruit": 26, "kool": 16,
+  "sperziebon": 9, "tuinboon": 24,
+  "winterpostelein": 10, "postelein": 8,
+  "knoflook": 36, "aardappel": 14,
+  "artisjok": 26, "lufa": 20, "augurk": 12,
+  "radijs": 4, "sla": 8, "andijvie": 11, "spinazie": 9, "snijbiet": 11,
+  "wortel": 14, "biet": 12, "pastinaak": 26, "erwt": 11, "boon": 9,
+  "mais": 12, "courgette": 12, "komkommer": 12, "pompoen": 18, "meloen": 16,
+  "venkel": 12, "koriander": 10, "dille": 8, "peterselie": 10, "basilicum": 10,
+  "tomaat": 22, "paprika": 24, "peper": 24, "aubergine": 24,
+  "ui": 26, "sjalot": 24, "prei": 26
+};
+
+function groeiduurWeken(naam) {
+  const n = (naam || "").toLowerCase();
+  for (const [sleutel, weken] of Object.entries(GROEIDUUR)) {
+    if (n.includes(sleutel)) return weken;
+  }
+  return null;
+}
+
 // Bewaren van groenten: methodes en houdbaarheid.
 const BEWAREN = [
   { naam: "Aardappel", methodes: [

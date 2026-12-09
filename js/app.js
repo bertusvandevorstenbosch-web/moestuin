@@ -525,25 +525,56 @@ function vruchtwisselingsCheck(perkId) {
   return waarschuwingen;
 }
 
-// succesie: wat kan er nog na een afgeronde teelt op dit perk?
+// ± wanneer is dit gewas naar verwachting klaar? (zaai/plant + groeiduur)
+function verwachteOogstDatum(g) {
+  if (!g || g.status === "klaar") return null;
+  const weken = groeiduurWeken(g.naam);
+  const basis = g.zaaidatum || g.trayDatum;
+  if (!weken || !basis) return null;
+  const d = new Date(basis + "T00:00:00");
+  d.setDate(d.getDate() + weken * 7);
+  return d.toISOString().slice(0, 10);
+}
+
+// succesie: wat kan er nog op dit perk — nu (klaar) of straks (voorspeld)?
 function succesieTip(perkId) {
   const jaar = new Date().getFullYear();
+  const delen = [];
   const klaar = data.gewassen.filter(g => g.perkId === perkId && g.status === "klaar" && (g.jaar || jaar) === jaar);
-  if (!klaar.length) return "";
-  const maand = new Date().getMonth() + 1;
-  const schema = ZAAISCHEMA[maand];
-  const delen = [`✅ ${klaar.map(g => g.naam).join(", ")} ${klaar.length === 1 ? "is klaar" : "zijn klaar"} — hier kan nog iets nieuws in.`];
-  if (schema.zaai.length) {
-    delen.push(`Nog te zaaien in ${MAANDNAMEN[maand - 1]}: ${schema.zaai.join(", ")}.`);
+  if (klaar.length) {
+    const maand = new Date().getMonth() + 1;
+    const schema = ZAAISCHEMA[maand];
+    delen.push(`✅ ${klaar.map(g => g.naam).join(", ")} ${klaar.length === 1 ? "is klaar" : "zijn klaar"} — hier kan nog iets nieuws in.`);
+    if (schema.zaai.length) {
+      delen.push(`Nog te zaaien in ${MAANDNAMEN[maand - 1]}: ${schema.zaai.join(", ")}.`);
+    }
+    const zaadNu = data.zaden.filter(kanNuGezaaid).map(z => z.soort);
+    if (zaadNu.length) {
+      delen.push(`🌱 In je zaadtrommel klaar om nu te zaaien: ${zaadNu.join(", ")}.`);
+    }
+    if (!schema.zaai.length && !zaadNu.length) {
+      delen.push(`Doorzaaien is in ${MAANDNAMEN[maand - 1]} lastig — denk alvast aan volgend voorjaar (vruchtwisseling!).`);
+    }
+    return `<div class="ok-melding" style="margin-top:8px;">${escape(delen.join(" "))}</div>`;
   }
-  const zaadNu = data.zaden.filter(kanNuGezaaid).map(z => z.soort);
-  if (zaadNu.length) {
-    delen.push(`🌱 In je zaadtrommel klaar om nu te zaaien: ${zaadNu.join(", ")}.`);
+  const bezet = data.gewassen.filter(g => g.perkId === perkId && g.status !== "klaar" && (g.jaar || jaar) === jaar);
+  const verwacht = bezet.map(g => ({ naam: g.naam, datum: verwachteOogstDatum(g) })).filter(x => x.datum);
+  if (verwacht.length) {
+    const laatst = verwacht.reduce((a, b) => (a.datum > b.datum ? a : b));
+    if (dagenVerschil(laatst.datum) >= 0 && dagenVerschil(laatst.datum) <= 180) {
+      const vrijMaand = new Date(laatst.datum + "T00:00:00").getMonth() + 1;
+      const schema = ZAAISCHEMA[vrijMaand];
+      const lijst = [...schema.zaai, ...schema.plant];
+      delen.push(`🌾 ${verwacht.map(x => x.naam).join(", ")} ${verwacht.length === 1 ? "is naar verwachting klaar" : "zijn naar verwachting klaar"} rond ${mooieDatumJaar(laatst.datum)} — het perk komt dan vrij.`);
+      if (lijst.length) {
+        delen.push(`Vanaf dan te zaaien/planten in ${MAANDNAMEN[vrijMaand - 1]}: ${lijst.join(", ")}.`);
+      }
+      if (dagenVerschil(laatst.datum) > 30) {
+        delen.push(`Wil je de opvolger voorzaaien in trays? Start dan ±4–6 weken vóór ${mooieDatumJaar(laatst.datum)}.`);
+      }
+    }
   }
-  if (!schema.zaai.length && !zaadNu.length) {
-    delen.push(`Doorzaaien is in ${MAANDNAMEN[maand - 1]} lastig — denk alvast aan volgend voorjaar (vruchtwisseling!).`);
-  }
-  return `<div class="ok-melding" style="margin-top:8px;">${escape(delen.join(" "))}</div>`;
+  return delen.length ? `<div class="ok-melding" style="margin-top:8px;">${escape(delen.join(" "))}</div>` : "";
 }
 
 // ---------- GEWASSEN ----------
@@ -562,6 +593,7 @@ views.gewassen = function () {
             <div class="titel">${escape(g.naam)}${g.ras ? ` <small>(${escape(g.ras)})</small>` : ""}</div>
             <div class="sub">${escape(perkNaam(g.perkId))} · ${escape(familie)} · ${g.jaar || new Date().getFullYear()}
               ${g.zaaidatum ? " · gezaaid " + mooieDatum(g.zaaidatum) : ""}${g.oogstDatum ? " · oogst " + mooieDatum(g.oogstDatum) : ""}</div>
+            ${(() => { const v = verwachteOogstDatum(g); return v ? `<div class="sub">🧮 verwacht klaar ± ${mooieDatumJaar(v)}</div>` : ""; })()}
           </div>
           <span class="badge ${statusKleur}">${escape(g.status)}</span>
         </div>
@@ -1560,7 +1592,7 @@ document.addEventListener("change", e => {
 });
 
 // service worker registreren (offline gebruik) + automatisch herladen bij nieuwe versie
-const APP_VERSIE = "2.10";
+const APP_VERSIE = "2.11";
 if ("serviceWorker" in navigator) {
   navigator.serviceWorker.register("sw.js").catch(() => {});
   let reedsHerladen = false;
