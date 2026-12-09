@@ -666,7 +666,8 @@ views.gewassen = function () {
   const actief = data.gewassen.filter(g => !teeltAfgerond(g));
   const afgerondAantal = data.gewassen.length - actief.length;
   const perkVolgorde = id => { const i = data.perken.findIndex(p => p.id === id); return i === -1 ? data.perken.length : i; };
-  const lijst = actief.slice().sort((a, b) => perkVolgorde(a.perkId) - perkVolgorde(b.perkId) || a.naam.localeCompare(b.naam)).map(g => {
+  const lijst = actief.slice().sort((a, b) => perkVolgorde(a.perkId) - perkVolgorde(b.perkId) || a.naam.localeCompare(b.naam)).map((g, i, arr) => {
+    const scheiding = i > 0 && perkVolgorde(arr[i - 1].perkId) !== perkVolgorde(g.perkId) ? `<div class="perk-scheiding"></div>` : "";
     const open = openGewasId === g.id;
     const familie = gewasFamilie(g.naam);
     const statusKleur = g.status === "mislukt" ? "rood" : g.status === "oogsten" ? "oranje" : "groen";
@@ -681,12 +682,12 @@ views.gewassen = function () {
         </div>
         <span class="badge ${statusKleur}">${escape(g.status)}</span>
       </div>`;
-    if (!open) return `<div class="kaart" style="padding:8px 12px;">${kop}</div>`;
+    if (!open) return scheiding + `<div class="kaart" style="padding:8px 12px;">${kop}</div>`;
     const comp = vindCompanions(g.naam);
     const compRegel = comp
       ? `<div class="sub" style="margin-top:6px;"><span style="color:var(--groen);">✓ goed bij:</span> ${comp.goed.map(escape).join(", ") || "—"}<br><span style="color:var(--rood);">✗ vermijd:</span> ${comp.slecht.map(escape).join(", ")}</div>`
       : "";
-    return `
+    return `${scheiding}
       <div class="kaart">
         ${kop}
         <div class="sub" style="margin-top:4px;">${escape(familie)} · ${g.jaar || new Date().getFullYear()}
@@ -1929,7 +1930,7 @@ document.addEventListener("change", e => {
 });
 
 // service worker registreren (offline gebruik) + automatisch herladen bij nieuwe versie
-const APP_VERSIE = "2.28";
+const APP_VERSIE = "2.29";
 if ("serviceWorker" in navigator) {
   navigator.serviceWorker.register("sw.js").catch(() => {});
   let reedsHerladen = false;
