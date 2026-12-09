@@ -536,7 +536,16 @@ function verwachteOogstDatum(g) {
   return d.toISOString().slice(0, 10);
 }
 
-// eenmalige herinnering: 4 weken vóór de verwachte oogst de opvolger zaaien
+// welke zaden uit de zaadtrommel zijn zaaibaar in de maand dat het perk vrijkomt?
+function zaadKandidaten(vrijMaand) {
+  return data.zaden.filter(z => {
+    const m = zaaiMaanden(z.soort);
+    return m && m.includes(vrijMaand);
+  }).map(z => z.soort);
+}
+
+// eenmalige herinnering: 4 weken vóór de verwachte oogst de opvolger zaaien —
+// met wat er écht in de zaadtrommel ligt
 function regelOpvolgerTaak(g) {
   let taak = data.taken.find(t => t.cropId === g.id && t.eenmalig);
   const verwacht = verwachteOogstDatum(g);
@@ -547,7 +556,10 @@ function regelOpvolgerTaak(g) {
   const start = new Date(verwacht + "T00:00:00");
   start.setDate(start.getDate() - 28);
   const datum = start.toISOString().slice(0, 10);
-  const naam = "🌾 Opvolger zaaien: " + g.naam;
+  const kandidaten = zaadKandidaten(new Date(verwacht + "T00:00:00").getMonth() + 1);
+  const naam = kandidaten.length
+    ? "🌾 Opvolger zaaien: " + kandidaten.slice(0, 2).join(" / ") + (kandidaten.length > 2 ? " (+" + (kandidaten.length - 2) + " meer)" : "")
+    : "🌾 Opvolger zaaien voor " + g.naam;
   if (!taak) {
     data.taken.push({
       id: uid(), naam, perkId: g.perkId, cropId: g.id,
@@ -589,8 +601,11 @@ function succesieTip(perkId) {
       const vrijMaand = new Date(laatst.datum + "T00:00:00").getMonth() + 1;
       const schema = ZAAISCHEMA[vrijMaand];
       const lijst = [...schema.zaai, ...schema.plant];
+      const zaadDan = zaadKandidaten(vrijMaand);
       delen.push(`🌾 ${verwacht.map(x => x.naam).join(", ")} ${verwacht.length === 1 ? "is naar verwachting klaar" : "zijn naar verwachting klaar"} rond ${mooieDatumJaar(laatst.datum)} — het perk komt dan vrij.`);
-      if (lijst.length) {
+      if (zaadDan.length) {
+        delen.push(`🌱 In je zaadtrommel om dan te zaaien: ${zaadDan.join(", ")}.`);
+      } else if (lijst.length) {
         delen.push(`Vanaf dan te zaaien/planten in ${MAANDNAMEN[vrijMaand - 1]}: ${lijst.join(", ")}.`);
       }
       if (dagenVerschil(laatst.datum) > 30) {
@@ -1628,7 +1643,7 @@ document.addEventListener("change", e => {
 });
 
 // service worker registreren (offline gebruik) + automatisch herladen bij nieuwe versie
-const APP_VERSIE = "2.12";
+const APP_VERSIE = "2.13";
 if ("serviceWorker" in navigator) {
   navigator.serviceWorker.register("sw.js").catch(() => {});
   let reedsHerladen = false;
