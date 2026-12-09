@@ -660,28 +660,37 @@ function succesieTip(perkId) {
 }
 
 // ---------- GEWASSEN ----------
+let openGewasId = null;
+
 views.gewassen = function () {
   const actief = data.gewassen.filter(g => !teeltAfgerond(g));
   const afgerondAantal = data.gewassen.length - actief.length;
   const lijst = actief.slice().sort((a, b) => (b.jaar || 0) - (a.jaar || 0)).map(g => {
+    const open = openGewasId === g.id;
     const familie = gewasFamilie(g.naam);
     const statusKleur = g.status === "mislukt" ? "rood" : g.status === "oogsten" ? "oranje" : "groen";
+    const verwacht = verwachteOogstDatum(g);
+    const pogingen = misluktePogingen(g.naam).filter(x => x.id !== g.id);
+    const pogingJaren = [...new Set(pogingen.map(x => String(x.jaar || "?")))];
+    const kop = `
+      <div class="item" data-open-gewas="${g.id}" style="cursor:pointer;">
+        <div class="info">
+          <div class="titel">${escape(g.naam)}${g.ras ? ` <small>(${escape(g.ras)})</small>` : ""}</div>
+          <div class="sub">${escape(perkNaam(g.perkId))}${verwacht ? " · 🧮 verwacht ± " + mooieDatumJaar(verwacht) : ""}${pogingJaren.length ? " · ⚠️ mislukt in " + escape(pogingJaren.join(", ")) : ""}</div>
+        </div>
+        <span class="badge ${statusKleur}">${escape(g.status)}</span>
+      </div>`;
+    if (!open) return `<div class="kaart" style="padding:8px 12px;">${kop}</div>`;
     const comp = vindCompanions(g.naam);
     const compRegel = comp
       ? `<div class="sub" style="margin-top:6px;"><span style="color:var(--groen);">✓ goed bij:</span> ${comp.goed.map(escape).join(", ") || "—"}<br><span style="color:var(--rood);">✗ vermijd:</span> ${comp.slecht.map(escape).join(", ")}</div>`
       : "";
     return `
       <div class="kaart">
-        <div class="item">
-          <div class="info">
-            <div class="titel">${escape(g.naam)}${g.ras ? ` <small>(${escape(g.ras)})</small>` : ""}</div>
-            <div class="sub">${escape(perkNaam(g.perkId))} · ${escape(familie)} · ${g.jaar || new Date().getFullYear()}
-              ${g.zaaidatum ? " · gezaaid " + mooieDatum(g.zaaidatum) : ""}${g.oogstDatum ? " · oogst " + mooieDatum(g.oogstDatum) : ""}</div>
-            ${(() => { const v = verwachteOogstDatum(g); return v ? `<div class="sub">🧮 verwacht klaar ± ${mooieDatumJaar(v)}</div>` : ""; })()}
-            ${(() => { const p = misluktePogingen(g.naam).filter(x => x.id !== g.id); return p.length ? `<div class="waarschuwing" style="margin-top:8px;">⚠️ Eerder mislukt: ${p.map(x => escape(x.naam) + " " + (x.jaar || "") + (x.reden ? " — " + escape(x.reden) : "")).join(" · ")}</div>` : ""; })()}
-          </div>
-          <span class="badge ${statusKleur}">${escape(g.status)}</span>
-        </div>
+        ${kop}
+        <div class="sub" style="margin-top:4px;">${escape(familie)} · ${g.jaar || new Date().getFullYear()}
+          ${g.zaaidatum ? " · gezaaid " + mooieDatum(g.zaaidatum) : ""}${g.oogstDatum ? " · oogst " + mooieDatum(g.oogstDatum) : ""}</div>
+        ${pogingen.length ? `<div class="waarschuwing" style="margin-top:8px;">⚠️ Eerder mislukt: ${pogingen.map(x => escape(x.naam) + " " + (x.jaar || "") + (x.reden ? " — " + escape(x.reden) : "")).join(" · ")}</div>` : ""}
         ${compRegel}
         ${trayRegel(g)}
         ${fotoRij(g)}
@@ -1518,6 +1527,13 @@ document.getElementById("inhoud").addEventListener("click", e => {
   const subtabBtn = e.target.closest("button[data-subtab]");
   if (subtabBtn) return gaNaarSubtab(subtabBtn.dataset.subtab);
 
+  const openGewas = e.target.closest("[data-open-gewas]");
+  if (openGewas) {
+    openGewasId = openGewasId === openGewas.dataset.openGewas ? null : openGewas.dataset.openGewas;
+    render();
+    return;
+  }
+
   const fotoKlik = e.target.closest("[data-foto]");
   if (fotoKlik) {
     const [soort, id, kant] = fotoKlik.dataset.foto.split("|");
@@ -1912,7 +1928,7 @@ document.addEventListener("change", e => {
 });
 
 // service worker registreren (offline gebruik) + automatisch herladen bij nieuwe versie
-const APP_VERSIE = "2.26";
+const APP_VERSIE = "2.27";
 if ("serviceWorker" in navigator) {
   navigator.serviceWorker.register("sw.js").catch(() => {});
   let reedsHerladen = false;
