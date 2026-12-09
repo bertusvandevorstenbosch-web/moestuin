@@ -867,7 +867,7 @@ function zaadStatus(z) {
   if (!tht) return { klasse: "groen", tekst: "geen datum ingevuld" };
   const dagen = dagenVerschil(tht);
   if (dagen < 0) return { klasse: "rood", tekst: "verlopen — test de kiemkracht!" };
-  if (dagen < 365) return { klasse: "oranje", tekst: "binnen " + dagen + " dagen aflopen" };
+  if (dagen < 365) return { klasse: "oranje", tekst: "binnen " + dagen + " dagen aflopen (" + mooieDatumJaar(tht) + ")" };
   return { klasse: "groen", tekst: "houdbaar tot " + mooieDatumJaar(tht) };
 }
 
