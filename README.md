@@ -10,11 +10,13 @@ Installeerbaar op je telefoon (PWA), werkt ook offline, en je gegevens blijven o
 - **Gewassen** — met ras, zaaidatum, oogstdatum, status en foto's van het zadenzakje (voor- en achterkant)
 - **Taken** — terugkerende klussen (watergeven, wieden, bemesten) met herinnering wat er te laat is; bij een nieuw gewas worden automatisch standaardtaken aangemaakt
 - **Oogstregistratie** — registreer elke oogst (stuks, kg, gram, bossen, kisten); de app telt per gewas automatisch op tot een seizoentotaal
+- **Jaar-over-jaar** — oogsttotalen per jaar met verschil t.o.v. het jaar ervoor: heb je het beter gedaan dan vorig jaar?
 - **Groei-logboek** — notities per gewas: zaai, kieming, oogst, plagen, opmerkingen, eventueel met foto
 - **Zaaischema** — per maand wat je in het Nederlandse klimaat kunt zaaien, planten en oogsten
 - **Vruchtwisseling** — waarschuwing als een gewasfamilie twee jaar achter elkaar op hetzelfde perk staat
+- **Succesie-tips** — na een afgeronde teelt op een perk: wat kun je daar nog deze maand zaaien, meteen met zaden uit je zaadtrommel
 - **Companion planting (buren)** — goede en slechte buurgewassen, ook als hint bij je eigen gewassen
-- **Zaadtrommel** — beheer je (zelf geoogste) zaadzakjes: de app rekent per soort uit hoelang het zaad nog houdbaar is, waarschuwt als het bijna verloopt en zet zaden die je deze maand kunt zaaien bovenaan
+- **Zaadtrommel** — beheer je (zelf geoogste) zaadzakjes met ras en herkomst (gekocht/zelf geoogst): de app rekent per soort uit hoelang het zaad nog houdbaar is, waarschuwt als het bijna verloopt en zet zaden die je deze maand kunt zaaien bovenaan
 - **Plagen & ziektes** — naslag met herkenning en biologische aanpak
 - **Back-up** — exporteer/importeer je gegevens als JSON-bestand (bijv. om in Google Drive te bewaren)
 
