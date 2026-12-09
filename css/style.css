@@ -65,6 +65,19 @@ body {
   font-weight: 600;
 }
 
+/* subtabs binnen een tab (bijv. Meer) */
+.subtabs {
+  position: static;
+  border: 1px solid var(--rand);
+  border-radius: 10px;
+  margin-bottom: 10px;
+  overflow-x: auto;
+}
+.subtabs button {
+  padding: 8px 11px;
+  font-size: 0.82rem;
+}
+
 main { padding: 14px; max-width: 720px; margin: 0 auto; }
 
 .kaart {
