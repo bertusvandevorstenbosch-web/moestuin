@@ -95,6 +95,8 @@ main { padding: 14px; max-width: 720px; margin: 0 auto; }
 .kaart h2 { font-size: 1rem; margin-bottom: 10px; color: var(--groen); }
 .kaart h3 { font-size: 0.95rem; margin-bottom: 6px; }
 
+.perk-scheiding { border-top: 1px dashed var(--rand); margin: 10px 4px; }
+
 .sectie-kop {
   display: flex;
   justify-content: space-between;
