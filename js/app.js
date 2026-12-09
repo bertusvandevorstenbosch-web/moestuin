@@ -538,6 +538,26 @@ function verwachteOogstDatum(g) {
   return d.toISOString().slice(0, 10);
 }
 
+// staat dit gewas nog in de tray-fase (voorzaai, nog niet uitgeplant)?
+function inTrayFase(g) {
+  return !!(g && (g.voorzaai || g.trayDatum) && !g.uitplantDatum);
+}
+
+// watergeven/wieden/bemesten aanmaken — alleen als die naam+perk-combinatie er nog niet is
+function maakStandaardTaken(gewas) {
+  if (inTrayFase(gewas)) return;
+  const start = vandaagISO();
+  for (const s of TAAKSJABLONEN.slice(0, 3)) {
+    const bestaatAl = data.taken.some(t =>
+      t.naam === s.naam && (t.perkId || null) === (gewas.perkId || null));
+    if (bestaatAl) continue;
+    data.taken.push({
+      id: uid(), naam: s.naam, perkId: gewas.perkId,
+      cropId: gewas.id, freqDagen: s.freqDagen, volgendeDatum: start
+    });
+  }
+}
+
 // welke zaden uit de zaadtrommel zijn zaaibaar in de maand dat het perk vrijkomt?
 function zaadKandidaten(vrijMaand) {
   return data.zaden.filter(z => {
@@ -771,6 +791,7 @@ function gewasFormulier(gewas) {
     ${gewas.id ? "" : `<label class="veld verwijder-check" style="font-weight:600;">
       <input type="checkbox" name="standaardTaken" checked style="width:auto">
       Standaardtaken aanmaken (watergeven, wieden, bemesten)
+      <span style="display:block; font-size:0.75rem; font-weight:400; color:var(--grijs);">in de tray-fase komen deze pas bij uitplanten</span>
     </label>`}`;
 }
 
@@ -1425,19 +1446,10 @@ document.getElementById("inhoud").addEventListener("click", e => {
       };
       data.gewassen.push(nieuwGewas);
       regelOpvolgerTaak(nieuwGewas);
-      if (w.standaardTaken) {
-        const start = vandaagISO();
-        for (const s of TAAKSJABLONEN.slice(0, 3)) {
-          const bestaatAl = data.taken.some(t =>
-            t.naam === s.naam && (t.perkId || null) === (nieuwGewas.perkId || null));
-          if (bestaatAl) continue;
-          data.taken.push({
-            id: uid(), naam: s.naam, perkId: nieuwGewas.perkId,
-            cropId: nieuwGewas.id, freqDagen: s.freqDagen, volgendeDatum: start
-          });
-        }
-      }
-      bewaar(); render(); toast("Gewas toegevoegd — standaardtaken alleen als ze er nog niet waren 🌱");
+      if (w.standaardTaken) maakStandaardTaken(nieuwGewas);
+      bewaar(); render(); toast(inTrayFase(nieuwGewas)
+        ? "Gewas in tray — standaardtaken komen bij uitplanten 🌱"
+        : "Gewas toegevoegd — standaardtaken alleen als ze er nog niet waren 🌱");
     });
   }
   if (d.bewerkGewas) {
@@ -1445,6 +1457,7 @@ document.getElementById("inhoud").addEventListener("click", e => {
     return openModal("Gewas bewerken", gewasFormulier(g), async w => {
       const fotoVoor = await leesAfbeelding(document.getElementById("foto-voor-bestand").files[0]);
       const fotoAchter = await leesAfbeelding(document.getElementById("foto-achter-bestand").files[0]);
+      const kwamUitTray = inTrayFase(g) && !!w.uitplantDatum;
       Object.assign(g, {
         naam: w.naam, ras: w.ras, perkId: w.perkId || null,
         zaaidatum: w.zaaidatum || null, oogstDatum: w.oogstDatum || null,
@@ -1454,7 +1467,8 @@ document.getElementById("inhoud").addEventListener("click", e => {
         fotoAchter: w.verwijderFotoAchter ? null : (fotoAchter || g.fotoAchter || null)
       });
       regelOpvolgerTaak(g);
-      bewaar(); render(); toast("Gewas bijgewerkt");
+      if (kwamUitTray) maakStandaardTaken(g);
+      bewaar(); render(); toast(kwamUitTray ? "Uitgeplant — standaardtaken gestart 🌱" : "Gewas bijgewerkt");
     });
   }
   if (d.verwijderGewas) {
@@ -1724,7 +1738,7 @@ document.addEventListener("change", e => {
 });
 
 // service worker registreren (offline gebruik) + automatisch herladen bij nieuwe versie
-const APP_VERSIE = "2.18";
+const APP_VERSIE = "2.19";
 if ("serviceWorker" in navigator) {
   navigator.serviceWorker.register("sw.js").catch(() => {});
   let reedsHerladen = false;
