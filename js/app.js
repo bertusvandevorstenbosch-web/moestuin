@@ -154,7 +154,7 @@ function perkOpties(geselecteerd) {
 
 function gewasOpties(geselecteerd) {
   return data.gewassen
-    .filter(g => g.status !== "klaar")
+    .filter(g => !teeltAfgerond(g))
     .map(g => `<option value="${g.id}" ${g.id === geselecteerd ? "selected" : ""}>${escape(g.naam + (g.ras ? " (" + g.ras + ")" : ""))}</option>`)
     .join("");
 }
@@ -255,7 +255,7 @@ views.start = function () {
   const taken = data.taken.slice().sort((a, b) => a.volgendeDatum.localeCompare(b.volgendeDatum));
   const achterstall = taken.filter(t => t.volgendeDatum < vandaag);
   const vandaagMorgen = taken.filter(t => t.volgendeDatum === vandaag);
-  const actieveGewassen = data.gewassen.filter(g => g.status !== "klaar").length;
+  const actieveGewassen = data.gewassen.filter(g => !teeltAfgerond(g)).length;
   const maand = new Date().getMonth() + 1;
   const schema = ZAAISCHEMA[maand];
 
@@ -315,7 +315,7 @@ views.start = function () {
       ${weerInhoud}${weerBron}
     </div>` : "";
 
-  const trayGewassen = data.gewassen.filter(g => g.voorzaai && g.status !== "klaar");
+  const trayGewassen = data.gewassen.filter(g => g.voorzaai && !teeltAfgerond(g));
   const trayKaart = trayGewassen.length ? `
     <div class="kaart">
       <div class="sectie-kop"><h2>🌱 In trays</h2>
@@ -338,7 +338,7 @@ views.start = function () {
     </div>` : "";
 
   const perkenOverzicht = data.perken.map(p => {
-    const gewassen = data.gewassen.filter(g => g.perkId === p.id && g.status !== "klaar");
+    const gewassen = data.gewassen.filter(g => g.perkId === p.id && !teeltAfgerond(g));
     return `<button class="perk-chip" data-ga="perken">
       <strong>${escape(p.naam)}</strong>
       <span>${gewassen.length ? gewassen.map(g => escape(g.naam)).join(", ") : "leeg"}</span>
@@ -406,7 +406,7 @@ function oogstFormulier(g) {
   const eenheden = ["stuks", "kg", "gram", "bossen", "kisten"]
     .map(e => `<option>${e}</option>`).join("");
   const gewasKeuze = g ? "" :
-    `<label class="veld">Gewas<select name="gewasId" required>${data.gewassen.filter(x => x.status !== "klaar")
+    `<label class="veld">Gewas<select name="gewasId" required>${data.gewassen.filter(x => !teeltAfgerond(x))
       .map(x => `<option value="${x.id}">${escape(x.naam)}${x.ras ? " (" + escape(x.ras) + ")" : ""}</option>`).join("")}</select></label>`;
   return `
     ${g ? `<p style="font-size:0.85rem; color:var(--grijs); margin-bottom:10px;">
@@ -461,7 +461,7 @@ function perkNaam(perkId) {
 
 views.perken = function () {
   const lijst = data.perken.map(p => {
-    const gewassen = data.gewassen.filter(g => g.perkId === p.id && g.status !== "klaar");
+    const gewassen = data.gewassen.filter(g => g.perkId === p.id && !teeltAfgerond(g));
     const waarschuwingen = vruchtwisselingsCheck(p.id);
     return `
       <div class="kaart">
@@ -528,7 +528,7 @@ function vruchtwisselingsCheck(perkId) {
 // ± wanneer is dit gewas naar verwachting klaar? (zaai/plant + groeiduur)
 // In de tray-fase (voorzaai, nog niet uitgeplant) is nog geen betrouwbare inschatting.
 function verwachteOogstDatum(g) {
-  if (!g || g.status === "klaar") return null;
+  if (!g || teeltAfgerond(g)) return null;
   if ((g.voorzaai || g.trayDatum) && !g.uitplantDatum) return null;
   const weken = groeiduurWeken(g.naam);
   const basis = g.zaaidatum || g.trayDatum || g.uitplantDatum;
@@ -536,6 +536,11 @@ function verwachteOogstDatum(g) {
   const d = new Date(basis + "T00:00:00");
   d.setDate(d.getDate() + weken * 7);
   return d.toISOString().slice(0, 10);
+}
+
+// is deze teelt afgerond — geoogst (klaar) of mislukt?
+function teeltAfgerond(g) {
+  return !!g && (g.status === "klaar" || g.status === "mislukt");
 }
 
 // staat dit gewas nog in de tray-fase (voorzaai, nog niet uitgeplant)?
@@ -571,7 +576,7 @@ function zaadKandidaten(vrijMaand) {
 function regelOpvolgerTaak(g) {
   let taak = data.taken.find(t => t.cropId === g.id && t.eenmalig);
   const verwacht = verwachteOogstDatum(g);
-  if (g.status === "klaar" || !verwacht) {
+  if (teeltAfgerond(g) || !verwacht) {
     if (taak) data.taken = data.taken.filter(t => t !== taak);
     return;
   }
@@ -602,11 +607,15 @@ function regelOpvolgerTaak(g) {
 function succesieTip(perkId) {
   const jaar = new Date().getFullYear();
   const delen = [];
-  const klaar = data.gewassen.filter(g => g.perkId === perkId && g.status === "klaar" && (g.jaar || jaar) === jaar);
-  if (klaar.length) {
+  const vrij = data.gewassen.filter(g => g.perkId === perkId && teeltAfgerond(g) && (g.jaar || jaar) === jaar);
+  if (vrij.length) {
     const maand = new Date().getMonth() + 1;
     const schema = ZAAISCHEMA[maand];
-    delen.push(`✅ ${klaar.map(g => g.naam).join(", ")} ${klaar.length === 1 ? "is klaar" : "zijn klaar"} — hier kan nog iets nieuws in.`);
+    const mislukt = vrij.filter(g => g.status === "mislukt");
+    const geoogst = vrij.filter(g => g.status === "klaar");
+    if (mislukt.length) delen.push(`❌ ${mislukt.map(g => g.naam).join(", ")} ${mislukt.length === 1 ? "is mislukt" : "zijn mislukt"} — het perk is weer vrij.`);
+    if (geoogst.length) delen.push(`✅ ${geoogst.map(g => g.naam).join(", ")} ${geoogst.length === 1 ? "is klaar" : "zijn klaar"}.`);
+    delen.push("Hier kan nog iets nieuws in.");
     if (schema.zaai.length) {
       delen.push(`Nog te zaaien in ${MAANDNAMEN[maand - 1]}: ${schema.zaai.join(", ")}.`);
     }
@@ -619,7 +628,7 @@ function succesieTip(perkId) {
     }
     return `<div class="ok-melding" style="margin-top:8px;">${escape(delen.join(" "))}</div>`;
   }
-  const bezet = data.gewassen.filter(g => g.perkId === perkId && g.status !== "klaar" && (g.jaar || jaar) === jaar);
+  const bezet = data.gewassen.filter(g => g.perkId === perkId && !teeltAfgerond(g) && (g.jaar || jaar) === jaar);
   const verwacht = bezet.map(g => ({ naam: g.naam, datum: verwachteOogstDatum(g) })).filter(x => x.datum);
   if (verwacht.length) {
     const laatst = verwacht.reduce((a, b) => (a.datum > b.datum ? a : b));
@@ -644,11 +653,11 @@ function succesieTip(perkId) {
 
 // ---------- GEWASSEN ----------
 views.gewassen = function () {
-  const actief = data.gewassen.filter(g => g.status !== "klaar");
+  const actief = data.gewassen.filter(g => !teeltAfgerond(g));
   const afgerondAantal = data.gewassen.length - actief.length;
   const lijst = actief.slice().sort((a, b) => (b.jaar || 0) - (a.jaar || 0)).map(g => {
     const familie = gewasFamilie(g.naam);
-    const statusKleur = g.status === "klaar" ? "groen" : g.status === "oogsten" ? "oranje" : "groen";
+    const statusKleur = g.status === "mislukt" ? "rood" : g.status === "oogsten" ? "oranje" : "groen";
     const comp = vindCompanions(g.naam);
     const compRegel = comp
       ? `<div class="sub" style="margin-top:6px;"><span style="color:var(--groen);">✓ goed bij:</span> ${comp.goed.map(escape).join(", ") || "—"}<br><span style="color:var(--rood);">✗ vermijd:</span> ${comp.slecht.map(escape).join(", ")}</div>`
@@ -677,10 +686,10 @@ views.gewassen = function () {
       </div>`;
   }).join("");
 
-  const afgerond = data.gewassen.filter(g => g.status === "klaar");
+  const afgerond = data.gewassen.filter(teeltAfgerond);
   const afgerondKaart = afgerond.length
     ? `<div class="kaart">
-        <h2>✅ Afgeronde teelten</h2>
+        <h2>🗄 Afgeronde teelten</h2>
         <p style="font-size:0.85rem; color:var(--grijs); margin-bottom:8px;">Deze staan niet meer in de tuin, maar hun oogsttotalen tellen mee in jaar-over-jaar.</p>
         ${afgerond.map(g => `
           <div class="item">
@@ -688,6 +697,7 @@ views.gewassen = function () {
               <div class="titel">${escape(g.naam)}${g.ras ? ` <small>(${escape(g.ras)})</small>` : ""}</div>
               <div class="sub">${g.jaar || new Date().getFullYear()}${oogstTotaal(g.id) ? " · geoogst: " + oogstTotaal(g.id) : ""}</div>
             </div>
+            <span class="badge ${g.status === "mislukt" ? "rood" : "groen"}">${escape(g.status)}</span>
             <button class="knop klein gevaar" data-verwijder-gewas="${g.id}" title="teelt volledig verwijderen">×</button>
           </div>`).join("")}
       </div>`
@@ -809,7 +819,7 @@ function oogstJaarOverJaarHtml() {
 
 function gewasFormulier(gewas) {
   gewas = gewas || {};
-  const statusOpties = ["gezaaid", "groeit", "oogsten", "klaar"]
+  const statusOpties = ["gezaaid", "groeit", "oogsten", "klaar", "mislukt"]
     .map(s => `<option ${s === (gewas.status || "gezaaid") ? "selected" : ""}>${s}</option>`).join("");
   const trommel = data.zaden.filter(z => (z.hoeveelheid ?? 100) > 0);
   const trommelKeuze = gewas.id || !trommel.length ? "" : `
@@ -1548,7 +1558,7 @@ document.getElementById("inhoud").addEventListener("click", e => {
   }
 
   if (d.nieuwOogst !== undefined) {
-    if (!data.gewassen.some(x => x.status !== "klaar")) return toast("Voeg eerst een gewas toe");
+    if (!data.gewassen.some(x => !teeltAfgerond(x))) return toast("Voeg eerst een gewas toe");
     return openModal("Oogst registreren", oogstFormulier(null), w => {
       const g = data.gewassen.find(x => x.id === w.gewasId);
       if (!g) return;
@@ -1805,7 +1815,7 @@ document.addEventListener("change", e => {
 });
 
 // service worker registreren (offline gebruik) + automatisch herladen bij nieuwe versie
-const APP_VERSIE = "2.22";
+const APP_VERSIE = "2.23";
 if ("serviceWorker" in navigator) {
   navigator.serviceWorker.register("sw.js").catch(() => {});
   let reedsHerladen = false;
