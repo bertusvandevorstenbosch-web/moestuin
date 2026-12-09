@@ -543,6 +543,14 @@ function teeltAfgerond(g) {
   return !!g && (g.status === "klaar" || g.status === "mislukt");
 }
 
+// eerdere mislukte pogingen van hetzelfde gewas (wederzijdse substring, zoals in de zaadtrommel)
+function misluktePogingen(naam) {
+  const n = (naam || "").trim().toLowerCase();
+  if (!n) return [];
+  return data.gewassen.filter(x => x.status === "mislukt" && x.naam &&
+    (x.naam.toLowerCase().includes(n) || n.includes(x.naam.toLowerCase())));
+}
+
 // staat dit gewas nog in de tray-fase (voorzaai, nog niet uitgeplant)?
 function inTrayFase(g) {
   return !!(g && (g.voorzaai || g.trayDatum) && !g.uitplantDatum);
@@ -670,6 +678,7 @@ views.gewassen = function () {
             <div class="sub">${escape(perkNaam(g.perkId))} · ${escape(familie)} · ${g.jaar || new Date().getFullYear()}
               ${g.zaaidatum ? " · gezaaid " + mooieDatum(g.zaaidatum) : ""}${g.oogstDatum ? " · oogst " + mooieDatum(g.oogstDatum) : ""}</div>
             ${(() => { const v = verwachteOogstDatum(g); return v ? `<div class="sub">🧮 verwacht klaar ± ${mooieDatumJaar(v)}</div>` : ""; })()}
+            ${(() => { const p = misluktePogingen(g.naam).filter(x => x.id !== g.id); return p.length ? `<div class="waarschuwing" style="margin-top:8px;">⚠️ Eerder mislukt: ${p.map(x => escape(x.naam) + " " + (x.jaar || "") + (x.reden ? " — " + escape(x.reden) : "")).join(" · ")}</div>` : ""; })()}
           </div>
           <span class="badge ${statusKleur}">${escape(g.status)}</span>
         </div>
@@ -695,7 +704,7 @@ views.gewassen = function () {
           <div class="item">
             <div class="info">
               <div class="titel">${escape(g.naam)}${g.ras ? ` <small>(${escape(g.ras)})</small>` : ""}</div>
-              <div class="sub">${g.jaar || new Date().getFullYear()}${oogstTotaal(g.id) ? " · geoogst: " + oogstTotaal(g.id) : ""}</div>
+              <div class="sub">${g.jaar || new Date().getFullYear()}${oogstTotaal(g.id) ? " · geoogst: " + oogstTotaal(g.id) : ""}${g.reden ? "<br>reden: " + escape(g.reden) : ""}</div>
             </div>
             <span class="badge ${g.status === "mislukt" ? "rood" : "groen"}">${escape(g.status)}</span>
             <button class="knop klein gevaar" data-verwijder-gewas="${g.id}" title="teelt volledig verwijderen">×</button>
@@ -831,7 +840,9 @@ function gewasFormulier(gewas) {
     <img id="trommel-foto-preview" class="form-foto" style="display:none;" alt="zakjefoto">`;
   return `
     ${trommelKeuze}
-    <label class="veld">Gewas<input name="naam" id="gewas-naam" required value="${escape(gewas.naam || "")}" placeholder="bijv. tomaat"></label>
+    <div id="mislukt-warn" class="waarschuwing" style="display:none;"></div>
+    <label class="veld">Gewas<input name="naam" id="gewas-naam" required value="${escape(gewas.naam || "")}" placeholder="bijv. tomaat"
+      oninput="const w = document.getElementById('mislukt-warn'); if (!w) return; const n = (this.value || '').trim().toLowerCase(); if (!n) { w.style.display = 'none'; return; } const m = data.gewassen.filter(x => x.status === 'mislukt' && x.naam && (x.naam.toLowerCase().includes(n) || n.includes(x.naam.toLowerCase()))); w.innerHTML = m.map(x => '⚠️ ' + (x.jaar || '') + ': ' + escape(x.naam) + ' mislukt' + (x.reden ? ' — ' + escape(x.reden) : '')).join('<br>'); w.style.display = m.length ? 'block' : 'none';"></label>
     <label class="veld">Ras (optioneel)<input name="ras" id="gewas-ras" value="${escape(gewas.ras || "")}" placeholder="bijv. San Marzano"></label>
     <div class="form-rij">
       <label class="veld">Zaaidatum<input type="date" name="zaaidatum" value="${escape(gewas.zaaidatum || "")}"></label>
@@ -849,6 +860,7 @@ function gewasFormulier(gewas) {
     </div>
     <label class="veld">Perk<select name="perkId"><option value="">${gewas.voorzaai || gewas.trayDatum ? "— nog niet bekend (bij uitplanten kiezen) —" : "— geen —"}</option>${perkOpties(gewas.perkId)}</select></label>
     <label class="veld">Status<select name="status">${statusOpties}</select></label>
+    <label class="veld">Reden van mislukking (optioneel)<input name="reden" value="${escape(gewas.reden || "")}" placeholder="bijv. te laat gezaaid, vergeten water geven, slakken"></label>
     <label class="veld">Opmerking<textarea name="opmerking">${escape(gewas.opmerking || "")}</textarea></label>
     <label class="veld">Foto zadenzakje — voorkant
       ${gewas.fotoVoor ? `<img src="${gewas.fotoVoor}" class="form-foto" alt="voorkant zadenzakje">` : ""}
@@ -1516,6 +1528,7 @@ document.getElementById("inhoud").addEventListener("click", e => {
         voorzaai: !!w.voorzaai,
         trayDatum: w.voorzaai ? (w.zaaidatum || null) : null,
         uitplantDatum: w.voorzaai ? (w.uitplantDatum || null) : null,
+        reden: w.reden || null,
         fotoVoor: fotoVoor || (pakje ? pakje.foto : null) || null, fotoAchter: fotoAchter || null,
         jaar: new Date().getFullYear()
       };
@@ -1540,6 +1553,7 @@ document.getElementById("inhoud").addEventListener("click", e => {
         voorzaai: !!w.voorzaai,
         trayDatum: w.voorzaai ? (w.zaaidatum || g.trayDatum || null) : null,
         uitplantDatum: w.voorzaai ? (w.uitplantDatum || null) : null,
+        reden: w.reden || null,
         fotoVoor: w.verwijderFotoVoor ? null : (fotoVoor || g.fotoVoor || null),
         fotoAchter: w.verwijderFotoAchter ? null : (fotoAchter || g.fotoAchter || null)
       });
