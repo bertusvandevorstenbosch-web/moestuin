@@ -1428,13 +1428,16 @@ document.getElementById("inhoud").addEventListener("click", e => {
       if (w.standaardTaken) {
         const start = vandaagISO();
         for (const s of TAAKSJABLONEN.slice(0, 3)) {
+          const bestaatAl = data.taken.some(t =>
+            t.naam === s.naam && (t.perkId || null) === (nieuwGewas.perkId || null));
+          if (bestaatAl) continue;
           data.taken.push({
             id: uid(), naam: s.naam, perkId: nieuwGewas.perkId,
             cropId: nieuwGewas.id, freqDagen: s.freqDagen, volgendeDatum: start
           });
         }
       }
-      bewaar(); render(); toast("Gewas toegevoegd");
+      bewaar(); render(); toast("Gewas toegevoegd — standaardtaken alleen als ze er nog niet waren 🌱");
     });
   }
   if (d.bewerkGewas) {
@@ -1721,7 +1724,7 @@ document.addEventListener("change", e => {
 });
 
 // service worker registreren (offline gebruik) + automatisch herladen bij nieuwe versie
-const APP_VERSIE = "2.17";
+const APP_VERSIE = "2.18";
 if ("serviceWorker" in navigator) {
   navigator.serviceWorker.register("sw.js").catch(() => {});
   let reedsHerladen = false;
