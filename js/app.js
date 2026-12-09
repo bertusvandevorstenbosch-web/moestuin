@@ -272,7 +272,7 @@ views.start = function () {
         <input type="checkbox" data-afvink="${t.id}">
         <div class="info">
           <div class="naam">${escape(t.naam)}</div>
-          <div class="meta">${escape(perkNaam(t.perkId))} · elke ${t.freqDagen} d. · volgende: ${mooieDatum(t.volgendeDatum)} · ${label}</div>
+          <div class="meta">${escape(perkNaam(t.perkId))} · ${t.eenmalig ? "eenmalig" : "elke " + t.freqDagen + " d."} · volgende: ${mooieDatum(t.volgendeDatum)} · ${label}</div>
         </div>
         ${badge}${regenBadge}
       </div>`;
@@ -525,25 +525,95 @@ function vruchtwisselingsCheck(perkId) {
   return waarschuwingen;
 }
 
-// succesie: wat kan er nog na een afgeronde teelt op dit perk?
+// ± wanneer is dit gewas naar verwachting klaar? (zaai/plant + groeiduur)
+function verwachteOogstDatum(g) {
+  if (!g || g.status === "klaar") return null;
+  const weken = groeiduurWeken(g.naam);
+  const basis = g.zaaidatum || g.trayDatum;
+  if (!weken || !basis) return null;
+  const d = new Date(basis + "T00:00:00");
+  d.setDate(d.getDate() + weken * 7);
+  return d.toISOString().slice(0, 10);
+}
+
+// welke zaden uit de zaadtrommel zijn zaaibaar in de maand dat het perk vrijkomt?
+function zaadKandidaten(vrijMaand) {
+  return data.zaden.filter(z => {
+    const m = zaaiMaanden(z.soort);
+    return m && m.includes(vrijMaand);
+  }).map(z => z.soort);
+}
+
+// eenmalige herinnering: 4 weken vóór de verwachte oogst de opvolger zaaien —
+// met wat er écht in de zaadtrommel ligt
+function regelOpvolgerTaak(g) {
+  let taak = data.taken.find(t => t.cropId === g.id && t.eenmalig);
+  const verwacht = verwachteOogstDatum(g);
+  if (g.status === "klaar" || !verwacht) {
+    if (taak) data.taken = data.taken.filter(t => t !== taak);
+    return;
+  }
+  const start = new Date(verwacht + "T00:00:00");
+  start.setDate(start.getDate() - 28);
+  const datum = start.toISOString().slice(0, 10);
+  const kandidaten = zaadKandidaten(new Date(verwacht + "T00:00:00").getMonth() + 1);
+  const naam = kandidaten.length
+    ? "🌾 Opvolger zaaien: " + kandidaten.slice(0, 2).join(" / ") + (kandidaten.length > 2 ? " (+" + (kandidaten.length - 2) + " meer)" : "")
+    : "🌾 Opvolger zaaien voor " + g.naam;
+  if (!taak) {
+    data.taken.push({
+      id: uid(), naam, perkId: g.perkId, cropId: g.id,
+      freqDagen: 0, volgendeDatum: datum, eenmalig: true, watertaak: false
+    });
+  } else {
+    taak.naam = naam;
+    taak.perkId = g.perkId;
+    taak.volgendeDatum = datum;
+  }
+}
+
+// succesie: wat kan er nog op dit perk — nu (klaar) of straks (voorspeld)?
 function succesieTip(perkId) {
   const jaar = new Date().getFullYear();
+  const delen = [];
   const klaar = data.gewassen.filter(g => g.perkId === perkId && g.status === "klaar" && (g.jaar || jaar) === jaar);
-  if (!klaar.length) return "";
-  const maand = new Date().getMonth() + 1;
-  const schema = ZAAISCHEMA[maand];
-  const delen = [`✅ ${klaar.map(g => g.naam).join(", ")} ${klaar.length === 1 ? "is klaar" : "zijn klaar"} — hier kan nog iets nieuws in.`];
-  if (schema.zaai.length) {
-    delen.push(`Nog te zaaien in ${MAANDNAMEN[maand - 1]}: ${schema.zaai.join(", ")}.`);
+  if (klaar.length) {
+    const maand = new Date().getMonth() + 1;
+    const schema = ZAAISCHEMA[maand];
+    delen.push(`✅ ${klaar.map(g => g.naam).join(", ")} ${klaar.length === 1 ? "is klaar" : "zijn klaar"} — hier kan nog iets nieuws in.`);
+    if (schema.zaai.length) {
+      delen.push(`Nog te zaaien in ${MAANDNAMEN[maand - 1]}: ${schema.zaai.join(", ")}.`);
+    }
+    const zaadNu = data.zaden.filter(kanNuGezaaid).map(z => z.soort);
+    if (zaadNu.length) {
+      delen.push(`🌱 In je zaadtrommel klaar om nu te zaaien: ${zaadNu.join(", ")}.`);
+    }
+    if (!schema.zaai.length && !zaadNu.length) {
+      delen.push(`Doorzaaien is in ${MAANDNAMEN[maand - 1]} lastig — denk alvast aan volgend voorjaar (vruchtwisseling!).`);
+    }
+    return `<div class="ok-melding" style="margin-top:8px;">${escape(delen.join(" "))}</div>`;
   }
-  const zaadNu = data.zaden.filter(kanNuGezaaid).map(z => z.soort);
-  if (zaadNu.length) {
-    delen.push(`🌱 In je zaadtrommel klaar om nu te zaaien: ${zaadNu.join(", ")}.`);
+  const bezet = data.gewassen.filter(g => g.perkId === perkId && g.status !== "klaar" && (g.jaar || jaar) === jaar);
+  const verwacht = bezet.map(g => ({ naam: g.naam, datum: verwachteOogstDatum(g) })).filter(x => x.datum);
+  if (verwacht.length) {
+    const laatst = verwacht.reduce((a, b) => (a.datum > b.datum ? a : b));
+    if (dagenVerschil(laatst.datum) >= 0 && dagenVerschil(laatst.datum) <= 180) {
+      const vrijMaand = new Date(laatst.datum + "T00:00:00").getMonth() + 1;
+      const schema = ZAAISCHEMA[vrijMaand];
+      const lijst = [...schema.zaai, ...schema.plant];
+      const zaadDan = zaadKandidaten(vrijMaand);
+      delen.push(`🌾 ${verwacht.map(x => x.naam).join(", ")} ${verwacht.length === 1 ? "is naar verwachting klaar" : "zijn naar verwachting klaar"} rond ${mooieDatumJaar(laatst.datum)} — het perk komt dan vrij.`);
+      if (zaadDan.length) {
+        delen.push(`🌱 In je zaadtrommel om dan te zaaien: ${zaadDan.join(", ")}.`);
+      } else if (lijst.length) {
+        delen.push(`Vanaf dan te zaaien/planten in ${MAANDNAMEN[vrijMaand - 1]}: ${lijst.join(", ")}.`);
+      }
+      if (dagenVerschil(laatst.datum) > 30) {
+        delen.push(`Wil je de opvolger voorzaaien in trays? Start dan ±4–6 weken vóór ${mooieDatumJaar(laatst.datum)}.`);
+      }
+    }
   }
-  if (!schema.zaai.length && !zaadNu.length) {
-    delen.push(`Doorzaaien is in ${MAANDNAMEN[maand - 1]} lastig — denk alvast aan volgend voorjaar (vruchtwisseling!).`);
-  }
-  return `<div class="ok-melding" style="margin-top:8px;">${escape(delen.join(" "))}</div>`;
+  return delen.length ? `<div class="ok-melding" style="margin-top:8px;">${escape(delen.join(" "))}</div>` : "";
 }
 
 // ---------- GEWASSEN ----------
@@ -562,6 +632,7 @@ views.gewassen = function () {
             <div class="titel">${escape(g.naam)}${g.ras ? ` <small>(${escape(g.ras)})</small>` : ""}</div>
             <div class="sub">${escape(perkNaam(g.perkId))} · ${escape(familie)} · ${g.jaar || new Date().getFullYear()}
               ${g.zaaidatum ? " · gezaaid " + mooieDatum(g.zaaidatum) : ""}${g.oogstDatum ? " · oogst " + mooieDatum(g.oogstDatum) : ""}</div>
+            ${(() => { const v = verwachteOogstDatum(g); return v ? `<div class="sub">🧮 verwacht klaar ± ${mooieDatumJaar(v)}</div>` : ""; })()}
           </div>
           <span class="badge ${statusKleur}">${escape(g.status)}</span>
         </div>
@@ -702,7 +773,7 @@ views.taken = function () {
         <input type="checkbox" data-afvink="${t.id}">
         <div class="info">
           <div class="naam">${escape(t.naam)}</div>
-          <div class="meta">${escape(perkNaam(t.perkId))}${gewasNaam(t) ? " · " + escape(gewasNaam(t)) : ""} · elke ${t.freqDagen} d. · volgende: ${mooieDatum(t.volgendeDatum)}</div>
+          <div class="meta">${escape(perkNaam(t.perkId))}${gewasNaam(t) ? " · " + escape(gewasNaam(t)) : ""} · ${t.eenmalig ? "eenmalig" : "elke " + t.freqDagen + " d."} · volgende: ${mooieDatum(t.volgendeDatum)}</div>
         </div>
         ${badge}
         <div class="acties">
@@ -738,7 +809,9 @@ function taakFormulier(taak) {
       <label class="veld">Volgende keer<input type="date" name="volgendeDatum" required value="${escape(taak.volgendeDatum || vandaagISO())}"></label>
     </div>
     <label class="check-rij"><input type="checkbox" name="watertaak" ${taak.watertaak ? "checked" : ""}>
-      💧 Watertaak (bijv. watergeven — app waarschuwt bij verwachte regen; niet in de kas)</label>`;
+      💧 Watertaak (bijv. watergeven — app waarschuwt bij verwachte regen; niet in de kas)</label>
+    <label class="check-rij"><input type="checkbox" name="eenmalig" ${taak.eenmalig ? "checked" : ""}>
+      🌾 Eenmalige herinnering (verdwijnt na afvinken)</label>`;
 }
 
 // ---------- LOGBOEK ----------
@@ -1299,6 +1372,7 @@ document.getElementById("inhoud").addEventListener("click", e => {
         jaar: new Date().getFullYear()
       };
       data.gewassen.push(nieuwGewas);
+      regelOpvolgerTaak(nieuwGewas);
       if (w.standaardTaken) {
         const start = vandaagISO();
         for (const s of TAAKSJABLONEN.slice(0, 3)) {
@@ -1324,6 +1398,7 @@ document.getElementById("inhoud").addEventListener("click", e => {
         fotoVoor: w.verwijderFotoVoor ? null : (fotoVoor || g.fotoVoor || null),
         fotoAchter: w.verwijderFotoAchter ? null : (fotoAchter || g.fotoAchter || null)
       });
+      regelOpvolgerTaak(g);
       bewaar(); render(); toast("Gewas bijgewerkt");
     });
   }
@@ -1331,6 +1406,7 @@ document.getElementById("inhoud").addEventListener("click", e => {
     return bevestig("Gewas verwijderen? Ook de logboeknotities blijven staan.", () => {
       data.gewassen = data.gewassen.filter(g => g.id !== d.verwijderGewas);
       data.oogsten = data.oogsten.filter(o => o.cropId !== d.verwijderGewas);
+      data.taken = data.taken.filter(t => !(t.cropId === d.verwijderGewas && t.eenmalig));
       bewaar(); render(); toast("Gewas verwijderd");
     });
   }
@@ -1366,7 +1442,7 @@ document.getElementById("inhoud").addEventListener("click", e => {
       data.taken.push({
         id: uid(), naam: w.naam, perkId: w.perkId || null, cropId: w.cropId || null,
         freqDagen: Math.max(1, parseInt(w.freqDagen, 10) || 1),
-        volgendeDatum: w.volgendeDatum, watertaak: !!w.watertaak
+        volgendeDatum: w.volgendeDatum, watertaak: !!w.watertaak, eenmalig: !!w.eenmalig
       });
       bewaar(); render(); toast("Taak toegevoegd");
     });
@@ -1377,7 +1453,7 @@ document.getElementById("inhoud").addEventListener("click", e => {
       data.taken.push({
         id: uid(), naam: w.naam, perkId: w.perkId || null, cropId: w.cropId || null,
         freqDagen: Math.max(1, parseInt(w.freqDagen, 10) || 1),
-        volgendeDatum: w.volgendeDatum
+        volgendeDatum: w.volgendeDatum, eenmalig: !!w.eenmalig
       });
       bewaar(); render(); toast("Taak toegevoegd");
     });
@@ -1388,7 +1464,7 @@ document.getElementById("inhoud").addEventListener("click", e => {
       Object.assign(t, {
         naam: w.naam, perkId: w.perkId || null, cropId: w.cropId || null,
         freqDagen: Math.max(1, parseInt(w.freqDagen, 10) || 1),
-        volgendeDatum: w.volgendeDatum, watertaak: !!w.watertaak
+        volgendeDatum: w.volgendeDatum, watertaak: !!w.watertaak, eenmalig: !!w.eenmalig
       });
       bewaar(); render(); toast("Taak bijgewerkt");
     });
@@ -1529,6 +1605,13 @@ document.getElementById("inhoud").addEventListener("change", e => {
   if (e.target.matches("input[data-afvink]")) {
     const taak = data.taken.find(t => t.id === e.target.dataset.afvink);
     if (!taak) return;
+    if (taak.eenmalig) {
+      data.taken = data.taken.filter(t => t.id !== taak.id);
+      bewaar();
+      toast(`"${taak.naam}" afgevinkt — taak afgerond 🌾`);
+      render();
+      return;
+    }
     const laatste = new Date(taak.volgendeDatum + "T00:00:00");
     const nu = new Date(vandaagISO() + "T00:00:00");
     const basis = laatste > nu ? laatste : nu;
@@ -1560,7 +1643,7 @@ document.addEventListener("change", e => {
 });
 
 // service worker registreren (offline gebruik) + automatisch herladen bij nieuwe versie
-const APP_VERSIE = "2.10";
+const APP_VERSIE = "2.13";
 if ("serviceWorker" in navigator) {
   navigator.serviceWorker.register("sw.js").catch(() => {});
   let reedsHerladen = false;

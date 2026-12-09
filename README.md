@@ -8,13 +8,14 @@ Installeerbaar op je telefoon (PWA), werkt ook offline, en je gegevens blijven o
 - **Perken** — verdeel je tuin in perken/vakken (met afmetingen in cm) en zie wat waar staat
 - **Perk-planner** — bereken hoeveel planten er in een bed passen én welke tussenteelt (companion planting) in de lege ruimte past, met visueel bed-schema
 - **Gewassen** — met ras, zaaidatum, oogstdatum, status en foto's van het zadenzakje (voor- en achterkant)
-- **Taken** — terugkerende klussen (watergeven, wieden, bemesten) met herinnering wat er te laat is; bij een nieuw gewas worden automatisch standaardtaken aangemaakt
+- **Taken** — terugkerende klussen (watergeven, wieden, bemesten) met herinnering wat er te laat is, plus eenmalige herinneringen; bij een nieuw gewas worden automatisch standaardtaken aangemaakt én een herinnering om 4 weken vóór de verwachte oogst de opvolger te zaaien
 - **Oogstregistratie** — registreer elke oogst (stuks, kg, gram, bossen, kisten); de app telt per gewas automatisch op tot een seizoentotaal
+- **Verwachte oogstdatum** — op basis van zaaidatum en groeiduur per gewas rekent de app uit wanneer een teelt ± klaar is
 - **Jaar-over-jaar** — oogsttotalen per jaar met verschil t.o.v. het jaar ervoor: heb je het beter gedaan dan vorig jaar?
 - **Groei-logboek** — notities per gewas: zaai, kieming, oogst, plagen, opmerkingen, eventueel met foto
 - **Zaaischema** — per maand wat je in het Nederlandse klimaat kunt zaaien, planten en oogsten
 - **Vruchtwisseling** — waarschuwing als een gewasfamilie twee jaar achter elkaar op hetzelfde perk staat
-- **Succesie-tips** — na een afgeronde teelt op een perk: wat kun je daar nog deze maand zaaien, meteen met zaden uit je zaadtrommel
+- **Succesie-tips** — na een afgeronde teelt op een perk: wat kun je daar nog deze maand zaaien, meteen met zaden uit je zaadtrommel; komt een teelt binnenkort naar verwachting klaar, dan krijg je een vooruitblik wat je daarna kunt zaaien en wanneer je kunt starten met voorzaaien in trays
 - **Companion planting (buren)** — goede en slechte buurgewassen, ook als hint bij je eigen gewassen
 - **Zaadtrommel** — beheer je (zelf geoogste) zaadzakjes met ras en herkomst (gekocht/zelf geoogst): de app rekent per soort uit hoelang het zaad nog houdbaar is, waarschuwt als het bijna verloopt en zet zaden die je deze maand kunt zaaien bovenaan
 - **Plagen & ziektes** — naslag met herkenning en biologische aanpak
