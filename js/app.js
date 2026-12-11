@@ -1269,6 +1269,17 @@ function kanNuGezaaid(z) {
   return !!maanden && maanden.includes(new Date().getMonth() + 1);
 }
 
+// hoeveel maanden tot de eerstvolgende zaaimaand (1 = volgende maand; 999 = niet in de kennisbank)
+function volgendeZaaiOffset(soort) {
+  const maanden = zaaiMaanden(soort);
+  if (!maanden) return 999;
+  const nu = new Date().getMonth() + 1;
+  for (let o = 1; o <= 12; o++) {
+    if (maanden.includes(((nu - 1 + o) % 12) + 1)) return o;
+  }
+  return 999;
+}
+
 function zaadDetailHtml(z) {
   const info = zaaiInfo(z.soort);
   const familie = gewasFamilie(z.soort);
@@ -1310,10 +1321,10 @@ function zaaiTekst(z) {
 }
 
 views.zaadtrommel = function () {
-  const opTHT = data.zaden.slice()
-    .sort((a, b) => (zaadTHT(a) || "9999").localeCompare(zaadTHT(b) || "9999"));
-  const nuZaai = opTHT.filter(kanNuGezaaid);
-  const rest = opTHT.filter(z => !kanNuGezaaid(z));
+  const nuZaai = data.zaden.filter(kanNuGezaaid)
+    .sort((a, b) => a.soort.localeCompare(b.soort, "nl"));
+  const rest = data.zaden.filter(z => !kanNuGezaaid(z))
+    .sort((a, b) => volgendeZaaiOffset(a.soort) - volgendeZaaiOffset(b.soort) || a.soort.localeCompare(b.soort, "nl"));
   const maandNaam = MAANDNAMEN[new Date().getMonth()];
 
   const kaart = z => {
@@ -1341,7 +1352,7 @@ views.zaadtrommel = function () {
   return `
     <div class="sectie-kop"><h2>Zaadtrommel</h2>
       <button class="knop klein" data-nieuw-zaad>+ Nieuw zakje</button></div>
-    ${!opTHT.length ? leegTekst : `
+    ${!data.zaden.length ? leegTekst : `
       ${nuZaai.length ? `
         <div class="sectie-kop"><h2>🌱 Kan nu gezaaid worden (${maandNaam})</h2></div>
         ${nuZaai.map(kaart).join("")}` : ""}
@@ -1971,7 +1982,7 @@ document.addEventListener("change", e => {
 });
 
 // service worker registreren (offline gebruik) + automatisch herladen bij nieuwe versie
-const APP_VERSIE = "2.32";
+const APP_VERSIE = "2.33";
 if ("serviceWorker" in navigator) {
   navigator.serviceWorker.register("sw.js").catch(() => {});
   let reedsHerladen = false;
