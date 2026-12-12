@@ -2,7 +2,7 @@
 
 const GEWASFAMILIES = {
   "nachtschade": ["tomaat", "aardappel", "paprika", "aubergine", "peper"],
-  "kruisbloemigen": ["kool", "broccoli", "bloemkool", "radijs", "rucola", "paksoi", "koolrabi", "spruitjes"],
+  "kruisbloemigen": ["kool", "broccoli", "bloemkool", "radijs", "rucola", "paksoi", "koolrabi", "spruitjes", "aziatische salade"],
   "vlinderbloemigen": ["boon", "bone", "erwt", "erwtje", "kapucijner", "tuinboon", "snijboon", "prinsessenboon"],
   "cucurbitaceae": ["komkommer", "courgette", "pompoen", "meloen", "kalebas"],
   "composieten": ["sla", "andijvie", "witlof", "artisjok", "zonnebloem", "endive"],
@@ -227,7 +227,7 @@ const PLANTAFSTAND = {
   "koolrabi": 30, "radijs": 5, "rucola": 15,
   "boon": 12, "erwt": 6, "tuinboon": 20,
   "komkommer": 50, "courgette": 90, "pompoen": 120, "meloen": 60,
-  "sla": 25, "andijvie": 30, "witlof": 30, "artisjok": 90,
+  "sla": 25, "andijvie": 30, "witlof": 30, "artisjok": 90, "aziatische salade": 5,
   "ui": 10, "knoflook": 10, "prei": 15, "sjalot": 10,
   "wortel": 5, "pastinaak": 10, "venkel": 25,
   "biet": 10, "spinazie": 12, "snijbiet": 30,
@@ -248,6 +248,7 @@ function plantAfstand(naam) {
 const ZAAIMAANDEN = {
   "tomaat": [2, 3], "paprika": [2], "peper": [2], "aubergine": [2],
   "sla": [3, 4, 5, 6, 7, 8], "andijvie": [5, 6, 7], "witlof": [5, 6], "artisjok": [2, 3, 4],
+  "aziatische salade": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12],
   "radijs": [3, 4, 5, 6, 7, 8], "wortel": [3, 4, 5, 6], "pastinaak": [3, 4],
   "biet": [4, 5, 6, 7], "spinazie": [3, 4, 8], "snijbiet": [4, 5, 6],
   "tuinboon": [11, 12, 2, 3, 4, 5], "erwt": [3, 4, 5], "boon": [4, 5, 6], "sperziebon": [4, 5, 6],
@@ -278,6 +279,7 @@ const ZAAIINFO = {
   "peper": { diepte: 0.5, kiem: "22–28 °C" },
   "aubergine": { diepte: 0.5, kiem: "22–28 °C" },
   "sla": { diepte: 0, kiem: "10–20 °C" },
+  "aziatische salade": { diepte: 0.5, kiem: "10–15 °C" },
   "andijvie": { diepte: 0, kiem: "10–20 °C" },
   "witlof": { diepte: 1, kiem: "15–20 °C" },
   "artisjok": { diepte: 1.5, kiem: "20–25 °C" },
@@ -353,7 +355,7 @@ const GROEIDUUR = {
   "winterpostelein": 10, "postelein": 8,
   "knoflook": 36, "aardappel": 14,
   "artisjok": 26, "lufa": 20, "augurk": 12,
-  "radijs": 4, "sla": 8, "andijvie": 11, "spinazie": 9, "snijbiet": 11,
+  "radijs": 4, "sla": 8, "andijvie": 11, "spinazie": 9, "snijbiet": 11, "aziatische salade": 5,
   "wortel": 14, "biet": 12, "pastinaak": 26, "erwt": 11, "boon": 9,
   "mais": 12, "courgette": 12, "komkommer": 12, "pompoen": 18, "meloen": 16,
   "venkel": 12, "koriander": 10, "dille": 8, "peterselie": 10, "basilicum": 10,
