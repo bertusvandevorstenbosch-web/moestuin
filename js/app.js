@@ -619,6 +619,7 @@ function maakSpecialeTaken(gewas) {
     });
   }
   for (const spec of specialeTakenVoor(gewas.naam)) {
+    if (spec.als === "schaal" && !heeftSchaal(gewas.naam, gewas.ras, gewas.type)) continue;
     for (const h of (spec.herhaal || [])) {
       const bestaatAl = data.taken.some(t =>
         t.naam === h.naam && (t.perkId || null) === (gewas.perkId || null));
@@ -984,30 +985,39 @@ function oogstJaarOverJaarHtml() {
     </div>`;
 }
 
-// stam/struik-veld alleen zichtbaar (en verplicht) zodra de naam "tomaat" bevat
-// (hergebruikt voor het zakje-formulier via andere element-ids)
-function tomaatTypeZichtbaar(naamId, boxId, selId) {
-  const box = document.getElementById(boxId || "tomaat-type-velden");
-  const sel = document.getElementById(selId || "tomaat-type");
-  if (!box || !sel) return;
-  const naamEl = document.getElementById(naamId || "gewas-naam");
-  const toon = ((naamEl && naamEl.value) || "").toLowerCase().includes("tomaat");
-  box.style.display = toon ? "" : "none";
-  sel.disabled = !toon;
+// soort-specifieke keuzevelden (stam/struik bij tomaat, hardneck/softneck bij knoflook)
+// alleen zichtbaar — en verplicht — zodra de naam het woord bevat; werkt voor het
+// gewas-formulier (voorvoegsel "") en het zakje-formulier (voorvoegsel "zaad-")
+function typeVeldenZichtbaar(naamId, voorvoegsel) {
+  const p = voorvoegsel || "";
+  const n = ((document.getElementById(naamId) || {}).value || "").toLowerCase();
+  for (const [woord, boxId, selId] of [
+    ["tomaat", p + "tomaat-type-velden", p + "tomaat-type"],
+    ["knoflook", p + "knoflook-type-velden", p + "knoflook-type"]
+  ]) {
+    const box = document.getElementById(boxId);
+    const sel = document.getElementById(selId);
+    if (!box || !sel) continue;
+    const toon = n.includes(woord);
+    box.style.display = toon ? "" : "none";
+    sel.disabled = !toon;
+  }
 }
 
 function gewasFormulier(gewas) {
   gewas = gewas || {};
   const statusOpties = ["gezaaid", "groeit", "oogsten", "klaar", "mislukt"]
     .map(s => `<option ${s === (gewas.status || "gezaaid") ? "selected" : ""}>${s}</option>`).join("");
-  const toonType = !!gewas.type || ((gewas.naam || "") + " " + (gewas.ras || "")).toLowerCase().includes("tomaat");
+  const naamRas = ((gewas.naam || "") + " " + (gewas.ras || "")).toLowerCase();
+  const toonTomaat = ["stam", "struik"].includes(gewas.type) || naamRas.includes("tomaat");
+  const toonKnoflook = ["hardneck", "softneck"].includes(gewas.type) || naamRas.includes("knoflook");
   const trommel = data.zaden.filter(z => (z.hoeveelheid ?? 100) > 0)
     .sort((a, b) => a.soort.localeCompare(b.soort, "nl")
       || (a.ras || "").localeCompare(b.ras || "", "nl")
       || (b.verpakkingsdatum || "").localeCompare(a.verpakkingsdatum || ""));
   const trommelKeuze = gewas.id || !trommel.length ? "" : `
     <label class="veld">🫙 Uit de zaadtrommel (vult automatisch in)<select name="trommelKeuze"
-      onchange="const z = data.zaden.find(x => x.id === this.value); if (z) { document.getElementById('gewas-naam').value = z.soort; document.getElementById('gewas-ras').value = z.ras || ''; const tt = document.getElementById('tomaat-type'); if (tt && z.type) tt.value = z.type; tomaatTypeZichtbaar(); const img = document.getElementById('trommel-foto-preview'); if (img) { img.src = z.foto || ''; img.style.display = z.foto ? 'block' : 'none'; } } const g = document.getElementById('gewas-zaad-gebruik'); if (g) g.style.display = this.value ? '' : 'none';">
+      onchange="const z = data.zaden.find(x => x.id === this.value); if (z) { document.getElementById('gewas-naam').value = z.soort; document.getElementById('gewas-ras').value = z.ras || ''; const tt = document.getElementById('tomaat-type'); if (tt && z.type) tt.value = z.type; const kt = document.getElementById('knoflook-type'); if (kt && z.type) kt.value = z.type; typeVeldenZichtbaar('gewas-naam'); const img = document.getElementById('trommel-foto-preview'); if (img) { img.src = z.foto || ''; img.style.display = z.foto ? 'block' : 'none'; } } const g = document.getElementById('gewas-zaad-gebruik'); if (g) g.style.display = this.value ? '' : 'none';">
       <option value="">— zelf intypen —</option>
       ${trommel.map(z => `<option value="${z.id}">${escape(z.soort)}${z.ras ? " (" + escape(z.ras) + ")" : ""} · nog ±${z.hoeveelheid ?? 100}%</option>`).join("")}
     </select></label>
@@ -1026,15 +1036,23 @@ function gewasFormulier(gewas) {
     ${trommelKeuze}
     <div id="mislukt-warn" class="waarschuwing" style="display:none;"></div>
     <label class="veld">Gewas<input name="naam" id="gewas-naam" required value="${escape(gewas.naam || "")}" placeholder="bijv. tomaat"
-      oninput="tomaatTypeZichtbaar(); const w = document.getElementById('mislukt-warn'); if (!w) return; const n = (this.value || '').trim().toLowerCase(); if (!n) { w.style.display = 'none'; return; } const m = data.gewassen.filter(x => x.status === 'mislukt' && x.naam && (x.naam.toLowerCase().includes(n) || n.includes(x.naam.toLowerCase()))); w.innerHTML = m.map(x => '⚠️ ' + (x.jaar || '') + ': ' + escape(x.naam) + ' mislukt' + (x.reden ? ' — ' + escape(x.reden) : '')).join('<br>'); w.style.display = m.length ? 'block' : 'none';"></label>
+      oninput="typeVeldenZichtbaar('gewas-naam'); const w = document.getElementById('mislukt-warn'); if (!w) return; const n = (this.value || '').trim().toLowerCase(); if (!n) { w.style.display = 'none'; return; } const m = data.gewassen.filter(x => x.status === 'mislukt' && x.naam && (x.naam.toLowerCase().includes(n) || n.includes(x.naam.toLowerCase()))); w.innerHTML = m.map(x => '⚠️ ' + (x.jaar || '') + ': ' + escape(x.naam) + ' mislukt' + (x.reden ? ' — ' + escape(x.reden) : '')).join('<br>'); w.style.display = m.length ? 'block' : 'none';"></label>
     <label class="veld">Ras (optioneel)<input name="ras" id="gewas-ras" value="${escape(gewas.ras || "")}" placeholder="bijv. San Marzano"></label>
-    <div id="tomaat-type-velden" style="display:${toonType ? "" : "none"};">
-      <label class="veld">🍅 Stam of struik?<select name="tomaatType" id="tomaat-type" required${toonType ? "" : " disabled"}>
+    <div id="tomaat-type-velden" style="display:${toonTomaat ? "" : "none"};">
+      <label class="veld">🍅 Stam of struik?<select name="tomaatType" id="tomaat-type" required${toonTomaat ? "" : " disabled"}>
         <option value="">— kies —</option>
         <option value="stam"${gewas.type === "stam" ? " selected" : ""}>Stam — dieven eruit, tegen één paal</option>
         <option value="struik"${gewas.type === "struik" ? " selected" : ""}>Struik — doet z'n eigen ding, geen dieven</option>
       </select></label>
       <p style="font-size:0.75rem; color:var(--grijs); margin:4px 0 0;">Bepaalt of de app een wekelijkse dieven-taak geeft. Opslaan kan pas als je kiest.</p>
+    </div>
+    <div id="knoflook-type-velden" style="display:${toonKnoflook ? "" : "none"};">
+      <label class="veld">🧄 Hardneck of softneck?<select name="knoflookType" id="knoflook-type" required${toonKnoflook ? "" : " disabled"}>
+        <option value="">— kies —</option>
+        <option value="hardneck"${gewas.type === "hardneck" ? " selected" : ""}>Hardneck — schiet bloemstel (schaal) dat eruit moet</option>
+        <option value="softneck"${gewas.type === "softneck" ? " selected" : ""}>Softneck — geen schaal, goed te vlechten</option>
+      </select></label>
+      <p style="font-size:0.75rem; color:var(--grijs); margin:4px 0 0;">Bepaalt of de app in juni een schaal-taak geeft. Opslaan kan pas als je kiest.</p>
     </div>
     <div class="form-rij">
       <label class="veld">Zaaidatum<input type="date" name="zaaidatum" value="${escape(gewas.zaaidatum || "")}"></label>
@@ -1366,14 +1384,24 @@ function zaadFormulier(z) {
     `<option value="${x.id}">${escape(x.soort)}${x.ras ? " (" + escape(x.ras) + ")" : ""}${(x.hoeveelheid ?? 100) <= 0 ? " (archief)" : ""} — verpakt ${mooieDatumJaar(x.verpakkingsdatum)}</option>`).join("");
   return `
     <label class="veld">Soort<input name="soort" id="zaad-soort" required value="${escape(z.soort || "")}" placeholder="bijv. wortel melange"
-      oninput="tomaatTypeZichtbaar('zaad-soort','zaad-tomaat-type-velden','zaad-tomaat-type')"></label>
+      oninput="typeVeldenZichtbaar('zaad-soort','zaad-')"></label>
     <label class="veld">Ras (optioneel)<input name="ras" value="${escape(z.ras || "")}" placeholder="bijv. Berlicum"></label>
-    ${(() => { const toon = !!z.type || ((z.soort || "") + " " + (z.ras || "")).toLowerCase().includes("tomaat"); return `
+    ${(() => { const naamRasZ = ((z.soort || "") + " " + (z.ras || "")).toLowerCase();
+      const toon = ["stam", "struik"].includes(z.type) || naamRasZ.includes("tomaat");
+      const toonKnof = ["hardneck", "softneck"].includes(z.type) || naamRasZ.includes("knoflook"); return `
     <div id="zaad-tomaat-type-velden" style="display:${toon ? "" : "none"};">
       <label class="veld">🍅 Stam of struik?<select name="tomaatType" id="zaad-tomaat-type" required${toon ? "" : " disabled"}>
         <option value="">— kies —</option>
         <option value="stam"${z.type === "stam" ? " selected" : ""}>Stam — dieven eruit, tegen één paal</option>
         <option value="struik"${z.type === "struik" ? " selected" : ""}>Struik — doet z'n eigen ding, geen dieven</option>
+      </select></label>
+      <p style="font-size:0.75rem; color:var(--grijs); margin:4px 0 0;">Wordt meegegeven aan het gewas als je uit de trommel zaait.</p>
+    </div>
+    <div id="zaad-knoflook-type-velden" style="display:${toonKnof ? "" : "none"};">
+      <label class="veld">🧄 Hardneck of softneck?<select name="knoflookType" id="zaad-knoflook-type" required${toonKnof ? "" : " disabled"}>
+        <option value="">— kies —</option>
+        <option value="hardneck"${z.type === "hardneck" ? " selected" : ""}>Hardneck — schiet bloemstel (schaal) dat eruit moet</option>
+        <option value="softneck"${z.type === "softneck" ? " selected" : ""}>Softneck — geen schaal, goed te vlechten</option>
       </select></label>
       <p style="font-size:0.75rem; color:var(--grijs); margin:4px 0 0;">Wordt meegegeven aan het gewas als je uit de trommel zaait.</p>
     </div>`; })()}
@@ -1467,7 +1495,7 @@ function zaadDetailHtml(z) {
       ${z.foto ? `<img src="${z.foto}" style="max-width:100%; border-radius:8px; margin-bottom:10px;" alt="zakje ${escape(z.soort)}">` : ""}
       ${rij("Gezin", familie.charAt(0).toUpperCase() + familie.slice(1))}
       ${z.ras ? rij("Ras", escape(z.ras)) : ""}
-      ${z.type ? rij("Type", z.type === "stam" ? "Stamtomaat 🍅" : "Struiktomaat 🍅") : ""}
+      ${z.type ? rij("Type", { stam: "Stamtomaat 🍅", struik: "Struiktomaat 🍅", hardneck: "Hardneck-knoflook 🧄", softneck: "Softneck-knoflook 🧄" }[z.type] || z.type) : ""}
       ${rij("Herkomst", z.bron === "eigen" ? "zelf geoogst" : "gekocht")}
       ${rij("Inhoud", "±" + (z.hoeveelheid ?? 100) + "% van het zakje")}
       ${rij("Zaaimaanden", zaaiTekst(z) ? escape(zaaiTekst(z)) : "<span style='color:var(--grijs)'>nog niet in de kennisbank</span>")}
@@ -1883,7 +1911,7 @@ document.getElementById("inhoud").addEventListener("click", e => {
         voorzaai: !!w.voorzaai,
         trayDatum: w.voorzaai ? (w.zaaidatum || null) : null,
         uitplantDatum: w.voorzaai ? (w.uitplantDatum || null) : null,
-        reden: w.reden || null, type: w.tomaatType || null,
+        reden: w.reden || null, type: w.tomaatType || w.knoflookType || null,
         fotoVoor: fotoVoor || (pakje ? pakje.foto : null) || null, fotoAchter: fotoAchter || null,
         jaar: new Date().getFullYear()
       };
@@ -1916,7 +1944,7 @@ document.getElementById("inhoud").addEventListener("click", e => {
         voorzaai: !!w.voorzaai,
         trayDatum: w.voorzaai ? (w.zaaidatum || g.trayDatum || null) : null,
         uitplantDatum: w.voorzaai ? (w.uitplantDatum || null) : null,
-        reden: w.reden || null, type: w.tomaatType || null,
+        reden: w.reden || null, type: w.tomaatType || w.knoflookType || null,
         fotoVoor: w.verwijderFotoVoor ? null : (fotoVoor || g.fotoVoor || null),
         fotoAchter: w.verwijderFotoAchter ? null : (fotoAchter || g.fotoAchter || null)
       });
@@ -2130,7 +2158,7 @@ document.getElementById("inhoud").addEventListener("click", e => {
       const foto = fotoVan ? fotoVan.foto : await leesAfbeelding(document.getElementById("zaad-foto-bestand").files[0]);
       data.zaden.push({
         id: uid(), soort: w.soort, ras: w.ras, bron: w.bron === "eigen" ? "eigen" : "gekocht",
-        verpakkingsdatum: w.verpakkingsdatum, type: w.tomaatType || null,
+        verpakkingsdatum: w.verpakkingsdatum, type: w.tomaatType || w.knoflookType || null,
         hoeveelheid: Math.min(100, Math.max(0, parseInt(w.hoeveelheid, 10) || 100)),
         foto: foto || null, opmerking: w.opmerking
       });
@@ -2147,7 +2175,7 @@ document.getElementById("inhoud").addEventListener("click", e => {
       const foto = fotoVan ? fotoVan.foto : await leesAfbeelding(document.getElementById("zaad-foto-bestand").files[0]);
       Object.assign(z, {
         soort: w.soort, ras: w.ras, bron: w.bron === "eigen" ? "eigen" : "gekocht",
-        verpakkingsdatum: w.verpakkingsdatum, type: w.tomaatType || null,
+        verpakkingsdatum: w.verpakkingsdatum, type: w.tomaatType || w.knoflookType || null,
         hoeveelheid: Math.min(100, Math.max(0, parseInt(w.hoeveelheid, 10) || 100)),
         foto: w.verwijderFoto ? null : (fotoVan ? fotoVan.foto : (foto || z.foto || null)),
         opmerking: w.opmerking
@@ -2186,7 +2214,7 @@ document.getElementById("inhoud").addEventListener("click", e => {
       const foto = w.verwijderFoto ? null : (fotoVan ? fotoVan.foto : (geupload || z.foto || null));
       data.zaden.push({
         id: uid(), soort: w.soort, ras: w.ras, bron: w.bron === "eigen" ? "eigen" : "gekocht",
-        verpakkingsdatum: w.verpakkingsdatum, type: w.tomaatType || null,
+        verpakkingsdatum: w.verpakkingsdatum, type: w.tomaatType || w.knoflookType || null,
         hoeveelheid: Math.min(100, Math.max(0, parseInt(w.hoeveelheid, 10) || 100)),
         foto: foto || null, opmerking: w.opmerking
       });
@@ -2272,7 +2300,7 @@ document.addEventListener("change", e => {
 });
 
 // service worker registreren (offline gebruik) + automatisch herladen bij nieuwe versie
-const APP_VERSIE = "2.47";
+const APP_VERSIE = "2.48";
 if ("serviceWorker" in navigator) {
   navigator.serviceWorker.register("sw.js").catch(() => {});
   let reedsHerladen = false;

@@ -124,7 +124,7 @@ const SPECIALETAKEN = [
   { match: "augurk", herhaal: [{ naam: "Uitbijters & leiden", freqDagen: 7 }] },
   { match: "meloen", herhaal: [{ naam: "Uitbijters & leiden", freqDagen: 7 }] },
   { match: "lufa", herhaal: [{ naam: "Uitbijters & leiden", freqDagen: 7 }] },
-  { match: "knoflook", moment: [{ naam: "Knoflook: schaal (bloemstel) eruit", maand: 6, dag: 1 }] },
+  { match: "knoflook", als: "schaal", moment: [{ naam: "Knoflook: schaal (bloemstel) eruit", maand: 6, dag: 1 }] },
   { match: "spruit", moment: [{ naam: "Spruitkool toppen (kop eruit)", maand: 8, dag: 20 }] },
   { match: "tuinboon", moment: [{ naam: "Tuinboon toppen (tegen de luis)", wekenNaZaai: 10 }] },
   { match: "aardappel", moment: [
@@ -136,6 +136,15 @@ const SPECIALETAKEN = [
     { naam: "Prei ophogen (2e keer)", wekenNaZaai: 12, vanafUitplant: true }
   ] }
 ];
+
+// Hardneck-knoflook schiet bloemstel (schaal) en moet dat verliezen voor grotere bollen;
+// softneck doet dat niet. Expliciete keuze wint; zonder keuze gaat de app uit van hardneck.
+function heeftSchaal(naam, ras, type) {
+  if (type === "hardneck") return true;
+  if (type === "softneck") return false;
+  const n = ((naam || "") + " " + (ras || "")).toLowerCase();
+  return n.includes("knoflook") || n.includes("hardneck");
+}
 
 function specialeTakenVoor(naam) {
   const n = (naam || "").toLowerCase();
