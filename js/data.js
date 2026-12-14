@@ -116,6 +116,32 @@ function heeftDieven(naam, ras, type) {
   return n.includes("tomaat") && n.includes("stam");
 }
 
+// Speciale taken per gewas, naast de standaardsjablonen. Twee soorten:
+// - herhaal: wekelijkse taak zodra het gewas echt groeit (niet in tray, niet nog "gezaaid")
+// - moment: eenmalig op een datum (maand/dag = vaste kalenderdatum, wekenNaZaai = x weken na zaai/poot)
+const SPECIALETAKEN = [
+  { match: "komkommer", herhaal: [{ naam: "Uitbijters & leiden", freqDagen: 7 }] },
+  { match: "augurk", herhaal: [{ naam: "Uitbijters & leiden", freqDagen: 7 }] },
+  { match: "meloen", herhaal: [{ naam: "Uitbijters & leiden", freqDagen: 7 }] },
+  { match: "lufa", herhaal: [{ naam: "Uitbijters & leiden", freqDagen: 7 }] },
+  { match: "knoflook", moment: [{ naam: "Knoflook: schaal (bloemstel) eruit", maand: 6, dag: 1 }] },
+  { match: "spruit", moment: [{ naam: "Spruitkool toppen (kop eruit)", maand: 8, dag: 20 }] },
+  { match: "tuinboon", moment: [{ naam: "Tuinboon toppen (tegen de luis)", wekenNaZaai: 10 }] },
+  { match: "aardappel", moment: [
+    { naam: "Aanaarden (1e keer)", wekenNaZaai: 4 },
+    { naam: "Aanaarden (2e keer)", wekenNaZaai: 7 }
+  ] },
+  { match: "prei", moment: [
+    { naam: "Prei ophogen (1e keer)", wekenNaZaai: 8, vanafUitplant: true },
+    { naam: "Prei ophogen (2e keer)", wekenNaZaai: 12, vanafUitplant: true }
+  ] }
+];
+
+function specialeTakenVoor(naam) {
+  const n = (naam || "").toLowerCase();
+  return SPECIALETAKEN.filter(s => n.includes(s.match));
+}
+
 // Waterbehoefte: hoe vaak een gewas in een gewone week water wil.
 // dorstig = elke dag (1), normaal = 2 dagen (standaard), zuinig = 4 dagen. Specifieke sleutels eerst.
 const WATERBEHOEFTE = {
