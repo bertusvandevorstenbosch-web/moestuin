@@ -338,16 +338,17 @@ views.start = function () {
     </div>` : "";
 
   const waterTaken = data.taken.filter(t => t.naam === "Watergeven");
-  const waterKaart = waterTaken.length ? `
-    <div class="kaart">
+  // compact regel-kaartje; buiten het waterseizoen (apr–sept) alleen zichtbaar zolang hittegolf actief is
+  const toonWater = waterTaken.length && (data.hittegolf || (maand >= 4 && maand <= 9));
+  const waterKaart = toonWater ? `
+    <div class="kaart" style="padding:10px 12px;">
       ${data.hittegolf ? `
-      <h2>☀️ Hittegolf actief</h2>
-      <p style="font-size:0.88rem;">Alle watertaken staan nu op <strong>dagelijks</strong>. Zet terug zodra het afkoelt of het flink regent.</p>
-      <button class="knop secundair" data-hittegolf>Regen terug — normaal schema</button>` : `
-      <h2>☀️ Hittegolf?</h2>
-      <p style="font-size:0.88rem;">Bij warmte wil vrijwel alles dagelijks water. Eén tik zet alle watertaken op dagelijks; nog een tik zet ze terug naar het normale schema per perk.</p>
-      <button class="knop" data-hittegolf>Hittegolf — alles dagelijks water</button>`}
-      <p style="font-size:0.78rem; color:var(--grijs); margin-top:6px;">Richtlijn, geen wet — vertrouw je eigen oordeel: kijk naar je planten, de grond en het weer.</p>
+      <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap;">
+        <span style="font-weight:600;">☀️ Hittegolf actief — watertaken dagelijks</span>
+        <button class="knop klein secundair" data-hittegolf>Terug naar normaal schema</button>
+      </div>` : `
+      <button class="knop klein secundair" data-hittegolf>☀️ Hittegolf? Alles dagelijks water</button>`}
+      <p style="font-size:0.75rem; color:var(--grijs); margin:4px 0 0;">Richtlijn, geen wet — vertrouw je eigen oordeel: kijk naar je planten, de grond en het weer.</p>
     </div>` : "";
 
   const perkenOverzicht = data.perken.map(p => {
@@ -2161,7 +2162,7 @@ document.addEventListener("change", e => {
 });
 
 // service worker registreren (offline gebruik) + automatisch herladen bij nieuwe versie
-const APP_VERSIE = "2.42";
+const APP_VERSIE = "2.43";
 if ("serviceWorker" in navigator) {
   navigator.serviceWorker.register("sw.js").catch(() => {});
   let reedsHerladen = false;
