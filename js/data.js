@@ -160,7 +160,7 @@ const WATERBEHOEFTE = {
   "radijs": 1, "basilicum": 1, "munt": 1,
   "knoflook": 4, "ui": 4, "sjalot": 4, "wortel": 4, "pastinaak": 4,
   "boon": 4, "tuinboon": 4, "erwt": 4,
-  "kamille": 4, "afrikaantje": 4, "blauwe knoop": 4, "wilgenroosje": 4, "beemdkroon": 4, "cosmos": 4
+  "kamille": 4, "afrikaantje": 4, "blauwe knoop": 4, "wilgenroosje": 4, "wilgenroos": 4, "beemdkroon": 4, "cosmos": 4
 };
 
 function waterFreqDagen(naam) {
@@ -294,7 +294,7 @@ const PLANTAFSTAND = {
   "boon": 12, "erwt": 6, "tuinboon": 20,
   "komkommer": 50, "courgette": 90, "pompoen": 120, "meloen": 60,
   "sla": 25, "andijvie": 30, "witlof": 30, "artisjok": 90, "aziatische salade": 5,
-  "blauwe knoop": 30, "wilgenroosje": 30, "beemdkroon": 35, "jalap": 40, "cosmos": 30,
+  "blauwe knoop": 30, "wilgenroosje": 30, "wilgenroos": 30, "beemdkroon": 35, "jalap": 40, "cosmos": 30,
   "ui": 10, "knoflook": 10, "prei": 15, "sjalot": 10,
   "wortel": 5, "pastinaak": 10, "venkel": 25,
   "biet": 10, "spinazie": 12, "snijbiet": 30,
@@ -316,7 +316,7 @@ const ZAAIMAANDEN = {
   "tomaat": [2, 3], "paprika": [2], "peper": [2], "aubergine": [2],
   "sla": [3, 4, 5, 6, 7, 8], "andijvie": [5, 6, 7], "witlof": [5, 6], "artisjok": [2, 3, 4],
   "aziatische salade": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12],
-  "blauwe knoop": [4, 8], "wilgenroosje": [4, 5, 8, 9, 10], "beemdkroon": [4, 5, 8, 9, 10], "jalap": [2],
+  "blauwe knoop": [4, 8], "wilgenroosje": [4, 5, 8, 9, 10], "wilgenroos": [4, 5, 8, 9, 10], "beemdkroon": [4, 5, 8, 9, 10], "jalap": [2],
   "radijs": [3, 4, 5, 6, 7, 8], "wortel": [3, 4, 5, 6], "pastinaak": [3, 4],
   "biet": [4, 5, 6, 7], "spinazie": [3, 4, 8], "snijbiet": [4, 5, 6],
   "tuinboon": [11, 12, 2, 3, 4, 5], "erwt": [3, 4, 5], "boon": [4, 5, 6], "sperziebon": [4, 5, 6],
@@ -350,6 +350,7 @@ const ZAAIINFO = {
   "aziatische salade": { diepte: 0.5, kiem: "10–15 °C" },
   "blauwe knoop": { diepte: 0.5, kiem: "koudekiemer — zaai aug, of apr na 2–4 weken koel" },
   "wilgenroosje": { diepte: 0, kiem: "±20 °C — vochtig houden, oppervlakkig zaaien" },
+  "wilgenroos": { diepte: 0, kiem: "±20 °C — vochtig houden, oppervlakkig zaaien" },
   "cosmos": { diepte: 0.5, kiem: "18–21 °C — kiemt in 1–2 weken" },
   "beemdkroon": { diepte: 0.5, kiem: "onregelmatig — 2–5 weken koud helpt" },
   "jalap": { diepte: 0.5, kiem: "22–28 °C (voorzaaien in tray)" },
@@ -429,7 +430,7 @@ const GROEIDUUR = {
   "knoflook": 36, "aardappel": 14,
   "artisjok": 26, "lufa": 20, "augurk": 12,
   "radijs": 4, "sla": 8, "andijvie": 11, "spinazie": 9, "snijbiet": 11, "aziatische salade": 5,
-  "blauwe knoop": 60, "wilgenroosje": 56, "beemdkroon": 52, "jalap": 22, "cosmos": 14,
+  "blauwe knoop": 60, "wilgenroosje": 56, "wilgenroos": 56, "beemdkroon": 52, "jalap": 22, "cosmos": 14,
   "wortel": 14, "biet": 12, "pastinaak": 26, "erwt": 11, "boon": 9,
   "mais": 12, "courgette": 12, "komkommer": 12, "pompoen": 18, "meloen": 16,
   "venkel": 12, "koriander": 10, "dille": 8, "peterselie": 10, "basilicum": 10,
