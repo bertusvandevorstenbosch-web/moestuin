@@ -1328,14 +1328,22 @@ function zaaiTekst(z) {
   return reeksen.join(", ");
 }
 
+let zaadArchiefOpen = false;
+
 views.zaadtrommel = function () {
   const vol = z => (z.hoeveelheid ?? 100) > 0;
   const nuZaai = data.zaden.filter(z => vol(z) && kanNuGezaaid(z))
     .sort((a, b) => a.soort.localeCompare(b.soort, "nl"));
   const rest = data.zaden.filter(z => vol(z) && !kanNuGezaaid(z))
     .sort((a, b) => volgendeZaaiOffset(a.soort) - volgendeZaaiOffset(b.soort) || a.soort.localeCompare(b.soort, "nl"));
-  const archief = data.zaden.filter(z => !vol(z))
-    .sort((a, b) => a.soort.localeCompare(b.soort, "nl"));
+  const perSoort = new Map();
+  for (const z of data.zaden.filter(z => !vol(z))
+    .sort((a, b) => a.soort.localeCompare(b.soort, "nl") || (a.verpakkingsdatum || "").localeCompare(b.verpakkingsdatum || ""))) {
+    const k = (z.soort + "\u0000" + (z.ras || "")).toLowerCase();
+    const bestaand = perSoort.get(k);
+    if (!bestaand || (!bestaand.foto && z.foto)) perSoort.set(k, z);
+  }
+  const archief = [...perSoort.values()];
   const maandNaam = MAANDNAMEN[new Date().getMonth()];
 
   const kaart = z => {
@@ -1366,7 +1374,7 @@ views.zaadtrommel = function () {
       <div class="item">
         <div class="info" data-zaad-info="${z.id}" style="cursor:pointer;">
           <div class="titel">🧙 ${escape(z.soort)}${z.ras ? ` <small>(${escape(z.ras)})</small>` : ""}</div>
-          <div class="sub">leeg · verpakt ${mooieDatumJaar(z.verpakkingsdatum)}${z.opmerking ? " · " + escape(z.opmerking) : ""}</div>
+          <div class="sub">leeg${z.opmerking ? " · " + escape(z.opmerking) : ""}</div>
         </div>
         <div class="acties">
           <button class="knop klein" data-herstel-zaad="${z.id}">Opnieuw vullen</button>
@@ -1387,9 +1395,12 @@ views.zaadtrommel = function () {
         ${nuZaai.length ? '<div class="sectie-kop"><h2>Overige zaden</h2></div>' : ""}
         ${rest.map(kaart).join("")}` : ""}`}
     ${archief.length ? `
-      <div class="sectie-kop"><h2>🗄️ Lege zakjes (${archief.length})</h2></div>
-      <p style="font-size:0.8rem; color:var(--grijs); margin-bottom:8px;">Opnieuw vullen = nieuwe verpakkingsdatum en weer 100% inhoud. De zakjefoto blijft bewaard.</p>
-      ${archief.map(archiefRij).join("")}` : ""}
+      <div class="kaart" style="padding:8px 12px;">
+        <button class="knop klein" data-zaad-archief>${zaadArchiefOpen ? "▲ Lege zakjes sluiten" : "🗄️ Lege zakjes (" + archief.length + ")"}</button>
+      </div>
+      ${zaadArchiefOpen ? `
+      <p style="font-size:0.8rem; color:var(--grijs); margin-bottom:8px;">Opnieuw vullen = nieuwe verpakkingsdatum en weer 100% inhoud. De zakjefoto blijft bewaard. Eén rij per soort — dubbele zakjes worden niet bewaard.</p>
+      ${archief.map(archiefRij).join("")}` : ""}` : ""}
     <div class="kaart">
       <h2>Zaden goed bewaren</h2>
       <p style="font-size:0.88rem; line-height:1.5;">Koel, donker en droog — bijv. in een afgesloten potje met etiket (soort + jaar).
@@ -1831,8 +1842,16 @@ document.getElementById("inhoud").addEventListener("click", e => {
           if (!gebruikt) return;
           z.hoeveelheid = Math.max(0, (z.hoeveelheid ?? 100) - gebruikt);
           if (z.hoeveelheid <= 0) {
-            z.hoeveelheid = 0;
-            bewaar(); render(); toast(`${z.soort}: zakje op — naar het archief 🧙`);
+            const dubbel = data.zaden.find(x => x.id !== z.id && (x.hoeveelheid ?? 100) <= 0
+              && x.soort.toLowerCase() === z.soort.toLowerCase() && (x.ras || "").toLowerCase() === (z.ras || "").toLowerCase());
+            if (dubbel) {
+              if (!dubbel.foto && z.foto) dubbel.foto = z.foto;
+              data.zaden = data.zaden.filter(x => x.id !== z.id);
+              bewaar(); render(); toast(`${z.soort}: zakje op — stond al in het archief, kopie weggehaald 🧙`);
+            } else {
+              z.hoeveelheid = 0;
+              bewaar(); render(); toast(`${z.soort}: zakje op — naar het archief 🧙`);
+            }
           } else {
             bewaar(); render(); toast(`${z.soort}: nog ±${z.hoeveelheid}% over`);
           }
@@ -1906,6 +1925,12 @@ document.getElementById("inhoud").addEventListener("click", e => {
   if (zaadInfoKlik) {
     const z = data.zaden.find(x => x.id === zaadInfoKlik.dataset.zaadInfo);
     if (z) toonInfo(z.soort, zaadDetailHtml(z));
+    return;
+  }
+
+  if (d.zaadArchief !== undefined) {
+    zaadArchiefOpen = !zaadArchiefOpen;
+    render();
     return;
   }
 
@@ -2045,7 +2070,7 @@ document.addEventListener("change", e => {
 });
 
 // service worker registreren (offline gebruik) + automatisch herladen bij nieuwe versie
-const APP_VERSIE = "2.38";
+const APP_VERSIE = "2.39";
 if ("serviceWorker" in navigator) {
   navigator.serviceWorker.register("sw.js").catch(() => {});
   let reedsHerladen = false;
