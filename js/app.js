@@ -580,6 +580,7 @@ function maakStandaardTaken(gewas) {
 // welke zaden uit de zaadtrommel zijn zaaibaar in de maand dat het perk vrijkomt?
 function zaadKandidaten(vrijMaand) {
   return data.zaden.filter(z => {
+    if ((z.hoeveelheid ?? 100) <= 0) return false;
     const m = zaaiMaanden(z.soort);
     return m && m.includes(vrijMaand);
   }).map(z => z.soort);
@@ -1321,10 +1322,13 @@ function zaaiTekst(z) {
 }
 
 views.zaadtrommel = function () {
-  const nuZaai = data.zaden.filter(kanNuGezaaid)
+  const vol = z => (z.hoeveelheid ?? 100) > 0;
+  const nuZaai = data.zaden.filter(z => vol(z) && kanNuGezaaid(z))
     .sort((a, b) => a.soort.localeCompare(b.soort, "nl"));
-  const rest = data.zaden.filter(z => !kanNuGezaaid(z))
+  const rest = data.zaden.filter(z => vol(z) && !kanNuGezaaid(z))
     .sort((a, b) => volgendeZaaiOffset(a.soort) - volgendeZaaiOffset(b.soort) || a.soort.localeCompare(b.soort, "nl"));
+  const archief = data.zaden.filter(z => !vol(z))
+    .sort((a, b) => a.soort.localeCompare(b.soort, "nl"));
   const maandNaam = MAANDNAMEN[new Date().getMonth()];
 
   const kaart = z => {
@@ -1349,6 +1353,20 @@ views.zaadtrommel = function () {
   };
   const leegTekst = '<div class="kaart"><div class="leeg">Nog geen zaden in de trommel. Voeg je zakjes toe — de app houdt bij hoelang elk zaadje nog kiemkracht heeft en waarschuwt als het bijna verloopt.</div></div>';
 
+  const archiefRij = z => `
+    <div class="kaart" style="padding:8px 12px;">
+      <div class="item">
+        <div class="info" data-zaad-info="${z.id}" style="cursor:pointer;">
+          <div class="titel">🧙 ${escape(z.soort)}${z.ras ? ` <small>(${escape(z.ras)})</small>` : ""}</div>
+          <div class="sub">leeg · verpakt ${mooieDatumJaar(z.verpakkingsdatum)}${z.opmerking ? " · " + escape(z.opmerking) : ""}</div>
+        </div>
+        <div class="acties">
+          <button class="knop klein" data-herstel-zaad="${z.id}">Opnieuw vullen</button>
+          <button class="knop klein gevaar" data-verwijder-zaad="${z.id}">×</button>
+        </div>
+      </div>
+    </div>`;
+
   return `
     <div class="sectie-kop"><h2>Zaadtrommel</h2>
       <button class="knop klein" data-nieuw-zaad>+ Nieuw zakje</button></div>
@@ -1359,6 +1377,10 @@ views.zaadtrommel = function () {
       ${rest.length ? `
         ${nuZaai.length ? '<div class="sectie-kop"><h2>Overige zaden</h2></div>' : ""}
         ${rest.map(kaart).join("")}` : ""}`}
+    ${archief.length ? `
+      <div class="sectie-kop"><h2>🗄️ Lege zakjes (${archief.length})</h2></div>
+      <p style="font-size:0.8rem; color:var(--grijs); margin-bottom:8px;">Opnieuw vullen = nieuwe verpakkingsdatum en weer 100% inhoud. De zakjefoto blijft bewaard.</p>
+      ${archief.map(archiefRij).join("")}` : ""}
     <div class="kaart">
       <h2>Zaden goed bewaren</h2>
       <p style="font-size:0.88rem; line-height:1.5;">Koel, donker en droog — bijv. in een afgesloten potje met etiket (soort + jaar).
@@ -1800,8 +1822,8 @@ document.getElementById("inhoud").addEventListener("click", e => {
           if (!gebruikt) return;
           z.hoeveelheid = Math.max(0, (z.hoeveelheid ?? 100) - gebruikt);
           if (z.hoeveelheid <= 0) {
-            data.zaden = data.zaden.filter(x => x.id !== z.id);
-            bewaar(); render(); toast(`${z.soort}: zakje op — verwijderd uit de zaadtrommel 🫙`);
+            z.hoeveelheid = 0;
+            bewaar(); render(); toast(`${z.soort}: zakje op — naar het archief 🧙`);
           } else {
             bewaar(); render(); toast(`${z.soort}: nog ±${z.hoeveelheid}% over`);
           }
@@ -1905,9 +1927,21 @@ document.getElementById("inhoud").addEventListener("click", e => {
     });
   }
   if (d.verwijderZaad) {
-    return bevestig("Zakje verwijderen?", () => {
+    return bevestig("Zakje definitief verwijderen (ook uit het archief)?", () => {
       data.zaden = data.zaden.filter(x => x.id !== d.verwijderZaad);
       bewaar(); render(); toast("Zakje verwijderd");
+    });
+  }
+  if (d.herstelZaad) {
+    const z = data.zaden.find(p => p.id === d.herstelZaad);
+    if (!z) return;
+    return openModal("Zakje opnieuw vullen", `
+      <p style="font-size:0.85rem; color:var(--grijs); margin-bottom:8px;">🧙 ${escape(z.soort)}${z.ras ? " (" + escape(z.ras) + ")" : ""} — ${z.bron === "eigen" ? "zelf geoogst" : "gekocht"}</p>
+      <label class="veld">Nieuwe verpakkings- of oogstdatum<input type="date" name="datum" required value="${vandaagISO()}"></label>
+      <label class="veld">Inhoud van zakje (%)<input type="number" name="hoeveelheid" min="1" max="100" value="100"></label>`, w => {
+      z.verpakkingsdatum = w.datum || vandaagISO();
+      z.hoeveelheid = Math.min(100, Math.max(1, parseInt(w.hoeveelheid, 10) || 100));
+      bewaar(); render(); toast(`${z.soort}: weer gevuld — verpakt ${mooieDatumJaar(z.verpakkingsdatum)}`);
     });
   }
 
@@ -1982,7 +2016,7 @@ document.addEventListener("change", e => {
 });
 
 // service worker registreren (offline gebruik) + automatisch herladen bij nieuwe versie
-const APP_VERSIE = "2.35";
+const APP_VERSIE = "2.36";
 if ("serviceWorker" in navigator) {
   navigator.serviceWorker.register("sw.js").catch(() => {});
   let reedsHerladen = false;
