@@ -884,7 +884,10 @@ function gewasFormulier(gewas) {
   gewas = gewas || {};
   const statusOpties = ["gezaaid", "groeit", "oogsten", "klaar", "mislukt"]
     .map(s => `<option ${s === (gewas.status || "gezaaid") ? "selected" : ""}>${s}</option>`).join("");
-  const trommel = data.zaden.filter(z => (z.hoeveelheid ?? 100) > 0);
+  const trommel = data.zaden.filter(z => (z.hoeveelheid ?? 100) > 0)
+    .sort((a, b) => a.soort.localeCompare(b.soort, "nl")
+      || (a.ras || "").localeCompare(b.ras || "", "nl")
+      || (b.verpakkingsdatum || "").localeCompare(a.verpakkingsdatum || ""));
   const trommelKeuze = gewas.id || !trommel.length ? "" : `
     <label class="veld">🫙 Uit de zaadtrommel (vult automatisch in)<select name="trommelKeuze"
       onchange="const z = data.zaden.find(x => x.id === this.value); if (z) { document.getElementById('gewas-naam').value = z.soort; document.getElementById('gewas-ras').value = z.ras || ''; const img = document.getElementById('trommel-foto-preview'); if (img) { img.src = z.foto || ''; img.style.display = z.foto ? 'block' : 'none'; } } const g = document.getElementById('gewas-zaad-gebruik'); if (g) g.style.display = this.value ? '' : 'none';">
@@ -1265,7 +1268,9 @@ function zaadKandidatenVoorGewas(gewasNaam) {
   return data.zaden.filter(z => {
     const a = z.soort.toLowerCase();
     return (z.hoeveelheid ?? 100) > 0 && (a.includes(b) || b.includes(a));
-  });
+  }).sort((a, b) => a.soort.localeCompare(b.soort, "nl")
+    || (a.ras || "").localeCompare(b.ras || "", "nl")
+    || (b.verpakkingsdatum || "").localeCompare(a.verpakkingsdatum || ""));
 }
 
 // pct van het zakje verbruiken; op = naar het archief
@@ -2102,7 +2107,7 @@ document.addEventListener("change", e => {
 });
 
 // service worker registreren (offline gebruik) + automatisch herladen bij nieuwe versie
-const APP_VERSIE = "2.40";
+const APP_VERSIE = "2.41";
 if ("serviceWorker" in navigator) {
   navigator.serviceWorker.register("sw.js").catch(() => {});
   let reedsHerladen = false;
