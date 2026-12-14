@@ -2,7 +2,7 @@
 
 const OPSLAGSLEUTEL = "moestuin-data-v1";
 
-const legeData = () => ({ perken: [], gewassen: [], taken: [], logboek: [], oogsten: [], compost: [], zaden: [], hittegolf: false });
+const legeData = () => ({ perken: [], gewassen: [], taken: [], logboek: [], oogsten: [], compost: [], zaden: [], hittegolf: false, momentGedaan: {} });
 
 let data = laagData();
 
@@ -578,6 +578,69 @@ function inTrayFase(g) {
   return !!(g && (g.voorzaai || g.trayDatum) && !g.uitplantDatum);
 }
 
+// groeit het gewas al echt? taken die bij de groei horen zijn zinloos zolang het nog
+// alleen "gezaaid" is — behalve pootgroenten (aardappel), die groeien vanaf het poten
+function groeiFase(gewas) {
+  if (!gewas || inTrayFase(gewas) || teeltAfgerond(gewas)) return false;
+  if ((gewas.naam || "").toLowerCase().includes("aardappel")) return true;
+  return !!gewas.uitplantDatum || gewas.status === "groeit" || gewas.status === "oogsten";
+}
+
+// datum voor een eenmalige momenttaak (null = niet aanmaken)
+function momentTaakDatum(gewas, moment) {
+  if (moment.maand) {
+    const nu = new Date();
+    let d = new Date(nu.getFullYear(), moment.maand - 1, moment.dag);
+    if (d < new Date(nu.getFullYear(), nu.getMonth(), nu.getDate())) {
+      d = new Date(nu.getFullYear() + 1, moment.maand - 1, moment.dag);
+    }
+    return d.toISOString().slice(0, 10);
+  }
+  const basis = moment.vanafUitplant ? (gewas.uitplantDatum || gewas.zaaidatum) : (gewas.zaaidatum || gewas.uitplantDatum);
+  if (!basis) return null;
+  const d = new Date(basis + "T00:00:00");
+  d.setDate(d.getDate() + (moment.wekenNaZaai || 0) * 7);
+  const vandaag = new Date(vandaagISO() + "T00:00:00");
+  return d < vandaag ? vandaagISO() : d.toISOString().slice(0, 10);
+}
+
+// taken die bij de groeivorm van het gewas horen: dieven-ronde + speciale taken uit de kennisbank
+function maakSpecialeTaken(gewas) {
+  if (!groeiFase(gewas)) return;
+  const start = vandaagISO();
+  // stamtomaat: wekelijkse dieven-ronde (struiktomaten krijgen deze taak niet)
+  if (heeftDieven(gewas.naam, gewas.ras, gewas.type)) {
+    const naam = "Dieven (stamtomaat)";
+    const bestaatAl = data.taken.some(t =>
+      t.naam === naam && (t.perkId || null) === (gewas.perkId || null));
+    if (!bestaatAl) data.taken.push({
+      id: uid(), naam, perkId: gewas.perkId,
+      cropId: gewas.id, freqDagen: 7, volgendeDatum: start
+    });
+  }
+  for (const spec of specialeTakenVoor(gewas.naam)) {
+    for (const h of (spec.herhaal || [])) {
+      const bestaatAl = data.taken.some(t =>
+        t.naam === h.naam && (t.perkId || null) === (gewas.perkId || null));
+      if (!bestaatAl) data.taken.push({
+        id: uid(), naam: h.naam, perkId: gewas.perkId,
+        cropId: gewas.id, freqDagen: h.freqDagen, volgendeDatum: start
+      });
+    }
+    for (const m of (spec.moment || [])) {
+      const datum = momentTaakDatum(gewas, m);
+      if (!datum) continue;
+      if ((data.momentGedaan || {})[gewas.id + "|" + m.naam]) continue;
+      const bestaatAl = data.taken.some(t => t.naam === m.naam && (t.cropId || null) === (gewas.id || null));
+      if (bestaatAl) continue;
+      data.taken.push({
+        id: uid(), naam: m.naam, perkId: gewas.perkId, cropId: gewas.id,
+        freqDagen: 0, volgendeDatum: datum, eenmalig: true, moment: true, watertaak: false
+      });
+    }
+  }
+}
+
 // watergeven/wieden/bemesten aanmaken — alleen als die naam+perk-combinatie er nog niet is
 function maakStandaardTaken(gewas) {
   if (inTrayFase(gewas)) return;
@@ -604,16 +667,7 @@ function maakStandaardTaken(gewas) {
       cropId: gewas.id, freqDagen: s.freqDagen, volgendeDatum: start
     });
   }
-  // stamtomaat: wekelijkse dieven-ronde (struiktomaten krijgen deze taak niet)
-  if (heeftDieven(gewas.naam, gewas.ras, gewas.type)) {
-    const naam = "Dieven (stamtomaat)";
-    const bestaatAl = data.taken.some(t =>
-      t.naam === naam && (t.perkId || null) === (gewas.perkId || null));
-    if (!bestaatAl) data.taken.push({
-      id: uid(), naam, perkId: gewas.perkId,
-      cropId: gewas.id, freqDagen: 7, volgendeDatum: start
-    });
-  }
+  maakSpecialeTaken(gewas);
 }
 
 // watertaak van een perk bijwerken: het dorstigste actieve gewas bepaalt de frequentie
@@ -638,10 +692,11 @@ function zaadKandidaten(vrijMaand) {
 // eenmalige herinnering: 4 weken vóór de verwachte oogst de opvolger zaaien —
 // met wat er écht in de zaadtrommel ligt
 function regelOpvolgerTaak(g) {
-  let taak = data.taken.find(t => t.cropId === g.id && t.eenmalig);
+  let taak = data.taken.find(t => t.cropId === g.id && t.eenmalig && !t.moment);
   const verwacht = verwachteOogstDatum(g);
   if (teeltAfgerond(g) || !verwacht) {
     if (taak) data.taken = data.taken.filter(t => t !== taak);
+    data.taken = data.taken.filter(t => !(t.cropId === g.id && t.moment));
     return;
   }
   const start = new Date(verwacht + "T00:00:00");
@@ -1835,6 +1890,7 @@ document.getElementById("inhoud").addEventListener("click", e => {
       data.gewassen.push(nieuwGewas);
       regelOpvolgerTaak(nieuwGewas);
       if (w.standaardTaken) maakStandaardTaken(nieuwGewas);
+      maakSpecialeTaken(nieuwGewas);
       const uitkomst = pakje ? zakjeGebruik(pakje, parseInt(w.zaadGebruik, 10) || 0) : null;
       bewaar(); render();
       const zakjeMelding = uitkomst === "dubbel" ? " — zakje op, stond al in het archief"
@@ -1851,6 +1907,7 @@ document.getElementById("inhoud").addEventListener("click", e => {
       const fotoVoor = await leesAfbeelding(document.getElementById("foto-voor-bestand").files[0]);
       const fotoAchter = await leesAfbeelding(document.getElementById("foto-achter-bestand").files[0]);
       const kwamUitTray = inTrayFase(g) && !!w.uitplantDatum;
+      const oudeStatus = g.status;
       const oudPerk = g.perkId;
       Object.assign(g, {
         naam: w.naam, ras: w.ras, perkId: w.perkId || null,
@@ -1864,7 +1921,9 @@ document.getElementById("inhoud").addEventListener("click", e => {
         fotoAchter: w.verwijderFotoAchter ? null : (fotoAchter || g.fotoAchter || null)
       });
       regelOpvolgerTaak(g);
-      if (kwamUitTray) maakStandaardTaken(g);
+      if (kwamUitTray || (oudeStatus === "gezaaid" && (g.status === "groeit" || g.status === "oogsten"))) {
+        maakStandaardTaken(g);
+      }
       werkWaterTakenBij(g.perkId);
       if ((oudPerk || null) !== (g.perkId || null)) werkWaterTakenBij(oudPerk);
       bewaar(); render(); toast(kwamUitTray ? "Uitgeplant — standaardtaken gestart 🌱" : "Gewas bijgewerkt");
@@ -1876,6 +1935,11 @@ document.getElementById("inhoud").addEventListener("click", e => {
       data.gewassen = data.gewassen.filter(g => g.id !== d.verwijderGewas);
       data.oogsten = data.oogsten.filter(o => o.cropId !== d.verwijderGewas);
       data.taken = data.taken.filter(t => !(t.cropId === d.verwijderGewas && t.eenmalig));
+      if (data.momentGedaan) {
+        for (const k of Object.keys(data.momentGedaan)) {
+          if (k.startsWith(d.verwijderGewas + "|")) delete data.momentGedaan[k];
+        }
+      }
       werkWaterTakenBij(perk);
       bewaar(); render(); toast("Gewas verwijderd");
     });
@@ -2167,6 +2231,10 @@ document.getElementById("inhoud").addEventListener("change", e => {
     const taak = data.taken.find(t => t.id === e.target.dataset.afvink);
     if (!taak) return;
     if (taak.eenmalig) {
+      if (taak.moment) {
+        data.momentGedaan = data.momentGedaan || {};
+        data.momentGedaan[taak.cropId + "|" + taak.naam] = true;
+      }
       data.taken = data.taken.filter(t => t.id !== taak.id);
       bewaar();
       toast(`"${taak.naam}" afgevinkt — taak afgerond 🌾`);
@@ -2204,7 +2272,7 @@ document.addEventListener("change", e => {
 });
 
 // service worker registreren (offline gebruik) + automatisch herladen bij nieuwe versie
-const APP_VERSIE = "2.46";
+const APP_VERSIE = "2.47";
 if ("serviceWorker" in navigator) {
   navigator.serviceWorker.register("sw.js").catch(() => {});
   let reedsHerladen = false;
