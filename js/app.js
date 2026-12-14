@@ -1352,6 +1352,7 @@ views.zaadtrommel = function () {
             ${z.foto ? `<div class="foto-rij"><figure class="foto-thumb" data-foto="zaad|${z.id}|zakje"><img src="${z.foto}" alt="zakje ${escape(z.soort)}"><figcaption>zakje</figcaption></figure></div>` : ""}
           </div>
           <div class="acties">
+            <button class="knop klein" data-kopieer-zaad="${z.id}">+ Zakje</button>
             <button class="knop klein secundair" data-bewerk-zaad="${z.id}">Bewerk</button>
             <button class="knop klein gevaar" data-verwijder-zaad="${z.id}">×</button>
           </div>
@@ -1369,6 +1370,7 @@ views.zaadtrommel = function () {
         </div>
         <div class="acties">
           <button class="knop klein" data-herstel-zaad="${z.id}">Opnieuw vullen</button>
+          <button class="knop klein secundair" data-kopieer-zaad="${z.id}">+ Zakje</button>
           <button class="knop klein gevaar" data-verwijder-zaad="${z.id}">×</button>
         </div>
       </div>
@@ -1953,6 +1955,24 @@ document.getElementById("inhoud").addEventListener("click", e => {
       bewaar(); render(); toast(`${z.soort}: weer gevuld — verpakt ${mooieDatumJaar(z.verpakkingsdatum)}`);
     });
   }
+  if (d.kopieerZaad) {
+    const z = data.zaden.find(x => x.id === d.kopieerZaad);
+    if (!z) return;
+    return openModal("Zakje toevoegen — " + z.soort, zaadFormulier({
+      soort: z.soort, ras: z.ras, bron: z.bron, foto: z.foto, hoeveelheid: 100, verpakkingsdatum: vandaagISO()
+    }), async w => {
+      const fotoVan = data.zaden.find(x => x.id === w.fotoVan);
+      const geupload = fotoVan ? null : await leesAfbeelding(document.getElementById("zaad-foto-bestand").files[0]);
+      const foto = w.verwijderFoto ? null : (fotoVan ? fotoVan.foto : (geupload || z.foto || null));
+      data.zaden.push({
+        id: uid(), soort: w.soort, ras: w.ras, bron: w.bron === "eigen" ? "eigen" : "gekocht",
+        verpakkingsdatum: w.verpakkingsdatum,
+        hoeveelheid: Math.min(100, Math.max(1, parseInt(w.hoeveelheid, 10) || 100)),
+        foto: foto || null, opmerking: w.opmerking
+      });
+      bewaar(); render(); toast(`Nieuw zakje ${w.soort} toegevoegd 🧵`);
+    });
+  }
 
   if (d.exportOogstjaar !== undefined) {
     const blob = new Blob([oogstjaarCsv()], { type: "text/csv;charset=utf-8" });
@@ -2025,7 +2045,7 @@ document.addEventListener("change", e => {
 });
 
 // service worker registreren (offline gebruik) + automatisch herladen bij nieuwe versie
-const APP_VERSIE = "2.37";
+const APP_VERSIE = "2.38";
 if ("serviceWorker" in navigator) {
   navigator.serviceWorker.register("sw.js").catch(() => {});
   let reedsHerladen = false;
