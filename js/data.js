@@ -107,8 +107,11 @@ const TAAKSJABLONEN = [
 ];
 
 // Stamtomaten moeten gekeurd worden (dieven eruit), struiktomaten niet.
-// Herkenning: "stam" in soort of ras, naast "tomaat" — bijv. "stamtomaat", ras "stamtomaat San Marzano".
-function heeftDieven(naam, ras) {
+// Expliciete keuze (stam/struik in het formulier) wint; zonder keuze valt het terug op
+// naam-herkenning: "stam" in soort of ras, naast "tomaat" — bijv. "stamtomaat", ras "Stam F1".
+function heeftDieven(naam, ras, type) {
+  if (type === "stam") return true;
+  if (type === "struik") return false;
   const n = ((naam || "") + " " + (ras || "")).toLowerCase();
   return n.includes("tomaat") && n.includes("stam");
 }

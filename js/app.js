@@ -605,7 +605,7 @@ function maakStandaardTaken(gewas) {
     });
   }
   // stamtomaat: wekelijkse dieven-ronde (struiktomaten krijgen deze taak niet)
-  if (heeftDieven(gewas.naam, gewas.ras)) {
+  if (heeftDieven(gewas.naam, gewas.ras, gewas.type)) {
     const naam = "Dieven (stamtomaat)";
     const bestaatAl = data.taken.some(t =>
       t.naam === naam && (t.perkId || null) === (gewas.perkId || null));
@@ -929,17 +929,29 @@ function oogstJaarOverJaarHtml() {
     </div>`;
 }
 
+// stam/struik-veld alleen zichtbaar (en verplicht) zodra de naam "tomaat" bevat
+function tomaatTypeZichtbaar() {
+  const naamEl = document.getElementById("gewas-naam");
+  const box = document.getElementById("tomaat-type-velden");
+  const sel = document.getElementById("tomaat-type");
+  if (!box || !sel) return;
+  const toon = ((naamEl && naamEl.value) || "").toLowerCase().includes("tomaat");
+  box.style.display = toon ? "" : "none";
+  sel.disabled = !toon;
+}
+
 function gewasFormulier(gewas) {
   gewas = gewas || {};
   const statusOpties = ["gezaaid", "groeit", "oogsten", "klaar", "mislukt"]
     .map(s => `<option ${s === (gewas.status || "gezaaid") ? "selected" : ""}>${s}</option>`).join("");
+  const toonType = !!gewas.type || ((gewas.naam || "") + " " + (gewas.ras || "")).toLowerCase().includes("tomaat");
   const trommel = data.zaden.filter(z => (z.hoeveelheid ?? 100) > 0)
     .sort((a, b) => a.soort.localeCompare(b.soort, "nl")
       || (a.ras || "").localeCompare(b.ras || "", "nl")
       || (b.verpakkingsdatum || "").localeCompare(a.verpakkingsdatum || ""));
   const trommelKeuze = gewas.id || !trommel.length ? "" : `
     <label class="veld">🫙 Uit de zaadtrommel (vult automatisch in)<select name="trommelKeuze"
-      onchange="const z = data.zaden.find(x => x.id === this.value); if (z) { document.getElementById('gewas-naam').value = z.soort; document.getElementById('gewas-ras').value = z.ras || ''; const img = document.getElementById('trommel-foto-preview'); if (img) { img.src = z.foto || ''; img.style.display = z.foto ? 'block' : 'none'; } } const g = document.getElementById('gewas-zaad-gebruik'); if (g) g.style.display = this.value ? '' : 'none';">
+      onchange="const z = data.zaden.find(x => x.id === this.value); if (z) { document.getElementById('gewas-naam').value = z.soort; document.getElementById('gewas-ras').value = z.ras || ''; tomaatTypeZichtbaar(); const img = document.getElementById('trommel-foto-preview'); if (img) { img.src = z.foto || ''; img.style.display = z.foto ? 'block' : 'none'; } } const g = document.getElementById('gewas-zaad-gebruik'); if (g) g.style.display = this.value ? '' : 'none';">
       <option value="">— zelf intypen —</option>
       ${trommel.map(z => `<option value="${z.id}">${escape(z.soort)}${z.ras ? " (" + escape(z.ras) + ")" : ""} · nog ±${z.hoeveelheid ?? 100}%</option>`).join("")}
     </select></label>
@@ -958,8 +970,16 @@ function gewasFormulier(gewas) {
     ${trommelKeuze}
     <div id="mislukt-warn" class="waarschuwing" style="display:none;"></div>
     <label class="veld">Gewas<input name="naam" id="gewas-naam" required value="${escape(gewas.naam || "")}" placeholder="bijv. tomaat"
-      oninput="const w = document.getElementById('mislukt-warn'); if (!w) return; const n = (this.value || '').trim().toLowerCase(); if (!n) { w.style.display = 'none'; return; } const m = data.gewassen.filter(x => x.status === 'mislukt' && x.naam && (x.naam.toLowerCase().includes(n) || n.includes(x.naam.toLowerCase()))); w.innerHTML = m.map(x => '⚠️ ' + (x.jaar || '') + ': ' + escape(x.naam) + ' mislukt' + (x.reden ? ' — ' + escape(x.reden) : '')).join('<br>'); w.style.display = m.length ? 'block' : 'none';"></label>
+      oninput="tomaatTypeZichtbaar(); const w = document.getElementById('mislukt-warn'); if (!w) return; const n = (this.value || '').trim().toLowerCase(); if (!n) { w.style.display = 'none'; return; } const m = data.gewassen.filter(x => x.status === 'mislukt' && x.naam && (x.naam.toLowerCase().includes(n) || n.includes(x.naam.toLowerCase()))); w.innerHTML = m.map(x => '⚠️ ' + (x.jaar || '') + ': ' + escape(x.naam) + ' mislukt' + (x.reden ? ' — ' + escape(x.reden) : '')).join('<br>'); w.style.display = m.length ? 'block' : 'none';"></label>
     <label class="veld">Ras (optioneel)<input name="ras" id="gewas-ras" value="${escape(gewas.ras || "")}" placeholder="bijv. San Marzano"></label>
+    <div id="tomaat-type-velden" style="display:${toonType ? "" : "none"};">
+      <label class="veld">🍅 Stam of struik?<select name="tomaatType" id="tomaat-type" required${toonType ? "" : " disabled"}>
+        <option value="">— kies —</option>
+        <option value="stam"${gewas.type === "stam" ? " selected" : ""}>Stam — dieven eruit, tegen één paal</option>
+        <option value="struik"${gewas.type === "struik" ? " selected" : ""}>Struik — doet z'n eigen ding, geen dieven</option>
+      </select></label>
+      <p style="font-size:0.75rem; color:var(--grijs); margin:4px 0 0;">Bepaalt of de app een wekelijkse dieven-taak geeft. Opslaan kan pas als je kiest.</p>
+    </div>
     <div class="form-rij">
       <label class="veld">Zaaidatum<input type="date" name="zaaidatum" value="${escape(gewas.zaaidatum || "")}"></label>
       <label class="veld">Oogstdatum<input type="date" name="oogstDatum" value="${escape(gewas.oogstDatum || "")}"></label>
@@ -1796,7 +1816,7 @@ document.getElementById("inhoud").addEventListener("click", e => {
         voorzaai: !!w.voorzaai,
         trayDatum: w.voorzaai ? (w.zaaidatum || null) : null,
         uitplantDatum: w.voorzaai ? (w.uitplantDatum || null) : null,
-        reden: w.reden || null,
+        reden: w.reden || null, type: w.tomaatType || null,
         fotoVoor: fotoVoor || (pakje ? pakje.foto : null) || null, fotoAchter: fotoAchter || null,
         jaar: new Date().getFullYear()
       };
@@ -1827,7 +1847,7 @@ document.getElementById("inhoud").addEventListener("click", e => {
         voorzaai: !!w.voorzaai,
         trayDatum: w.voorzaai ? (w.zaaidatum || g.trayDatum || null) : null,
         uitplantDatum: w.voorzaai ? (w.uitplantDatum || null) : null,
-        reden: w.reden || null,
+        reden: w.reden || null, type: w.tomaatType || null,
         fotoVoor: w.verwijderFotoVoor ? null : (fotoVoor || g.fotoVoor || null),
         fotoAchter: w.verwijderFotoAchter ? null : (fotoAchter || g.fotoAchter || null)
       });
