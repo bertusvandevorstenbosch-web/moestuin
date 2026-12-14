@@ -1223,6 +1223,9 @@ function zaadStatus(z) {
 function zaadFormulier(z) {
   z = z || {};
   const eigen = z.bron === "eigen";
+  const fotobronnen = data.zaden.filter(x => x.id !== z.id && x.foto);
+  const fotoOpties = fotobronnen.map(x =>
+    `<option value="${x.id}">${escape(x.soort)}${x.ras ? " (" + escape(x.ras) + ")" : ""}${(x.hoeveelheid ?? 100) <= 0 ? " (archief)" : ""} — verpakt ${mooieDatumJaar(x.verpakkingsdatum)}</option>`).join("");
   return `
     <label class="veld">Soort<input name="soort" required value="${escape(z.soort || "")}" placeholder="bijv. wortel melange"></label>
     <label class="veld">Ras (optioneel)<input name="ras" value="${escape(z.ras || "")}" placeholder="bijv. Berlicum"></label>
@@ -1237,6 +1240,10 @@ function zaadFormulier(z) {
       <input type="file" accept="image/*" id="zaad-foto-bestand">
       ${z.foto ? `<span class="verwijder-check"><input type="checkbox" name="verwijderFoto" style="width:auto"> huidige foto verwijderen</span>` : ""}
     </label>
+    ${fotobronnen.length ? `<label class="veld">Of neem de zakjefoto over van<select name="fotoVan">
+      <option value="">— zelf een foto uploaden —</option>
+      ${fotoOpties}
+    </select></label>` : ""}
     <label class="veld">Opmerking (optioneel)<input name="opmerking" value="${escape(z.opmerking || "")}" placeholder="bijv. uit adventskalender"></label>
     <p style="font-size:0.85rem; color:var(--grijs);">De app rekent de houdbaarheid zelf uit per soort (ui ±1 jaar, koriander ±4 jaar, tomaat ±6 jaar…).</p>`;
 }
@@ -1902,7 +1909,8 @@ document.getElementById("inhoud").addEventListener("click", e => {
 
   if (d.nieuwZaad !== undefined) {
     return openModal("Nieuw zakje zaad", zaadFormulier(), async w => {
-      const foto = await leesAfbeelding(document.getElementById("zaad-foto-bestand").files[0]);
+      const fotoVan = data.zaden.find(x => x.id === w.fotoVan);
+      const foto = fotoVan ? fotoVan.foto : await leesAfbeelding(document.getElementById("zaad-foto-bestand").files[0]);
       data.zaden.push({
         id: uid(), soort: w.soort, ras: w.ras, bron: w.bron === "eigen" ? "eigen" : "gekocht",
         verpakkingsdatum: w.verpakkingsdatum,
@@ -1915,12 +1923,13 @@ document.getElementById("inhoud").addEventListener("click", e => {
   if (d.bewerkZaad) {
     const z = data.zaden.find(x => x.id === d.bewerkZaad);
     return openModal("Zakje bewerken", zaadFormulier(z), async w => {
-      const foto = await leesAfbeelding(document.getElementById("zaad-foto-bestand").files[0]);
+      const fotoVan = data.zaden.find(x => x.id === w.fotoVan);
+      const foto = fotoVan ? fotoVan.foto : await leesAfbeelding(document.getElementById("zaad-foto-bestand").files[0]);
       Object.assign(z, {
         soort: w.soort, ras: w.ras, bron: w.bron === "eigen" ? "eigen" : "gekocht",
         verpakkingsdatum: w.verpakkingsdatum,
         hoeveelheid: Math.min(100, Math.max(1, parseInt(w.hoeveelheid, 10) || 100)),
-        foto: w.verwijderFoto ? null : (foto || z.foto || null),
+        foto: w.verwijderFoto ? null : (fotoVan ? fotoVan.foto : (foto || z.foto || null)),
         opmerking: w.opmerking
       });
       bewaar(); render(); toast("Zakje bijgewerkt");
@@ -2016,7 +2025,7 @@ document.addEventListener("change", e => {
 });
 
 // service worker registreren (offline gebruik) + automatisch herladen bij nieuwe versie
-const APP_VERSIE = "2.36";
+const APP_VERSIE = "2.37";
 if ("serviceWorker" in navigator) {
   navigator.serviceWorker.register("sw.js").catch(() => {});
   let reedsHerladen = false;
