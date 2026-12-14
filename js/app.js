@@ -347,7 +347,7 @@ views.start = function () {
         <span style="font-weight:600;">☀️ Hittegolf actief — watertaken dagelijks</span>
         <button class="knop klein secundair" data-hittegolf>Terug naar normaal schema</button>
       </div>` : `
-      <button class="knop klein secundair" data-hittegolf>☀️ Hittegolf? Alles dagelijks water</button>`}
+      <button class="knop klein ${tVandaag && tVandaag.max >= 25 ? "" : "secundair"}" data-hittegolf>☀️ ${tVandaag && tVandaag.max >= 25 ? "Verwacht vandaag " + Math.round(tVandaag.max) + "° — " : ""}Hittegolf? Alles dagelijks water</button>`}
       <p style="font-size:0.75rem; color:var(--grijs); margin:4px 0 0;">Richtlijn, geen wet — vertrouw je eigen oordeel: kijk naar je planten, de grond en het weer.</p>
     </div>` : "";
 
@@ -2162,7 +2162,7 @@ document.addEventListener("change", e => {
 });
 
 // service worker registreren (offline gebruik) + automatisch herladen bij nieuwe versie
-const APP_VERSIE = "2.43";
+const APP_VERSIE = "2.44";
 if ("serviceWorker" in navigator) {
   navigator.serviceWorker.register("sw.js").catch(() => {});
   let reedsHerladen = false;
