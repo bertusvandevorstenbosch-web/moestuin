@@ -887,11 +887,21 @@ function gewasFormulier(gewas) {
   const trommel = data.zaden.filter(z => (z.hoeveelheid ?? 100) > 0);
   const trommelKeuze = gewas.id || !trommel.length ? "" : `
     <label class="veld">🫙 Uit de zaadtrommel (vult automatisch in)<select name="trommelKeuze"
-      onchange="const z = data.zaden.find(x => x.id === this.value); if (z) { document.getElementById('gewas-naam').value = z.soort; document.getElementById('gewas-ras').value = z.ras || ''; const img = document.getElementById('trommel-foto-preview'); if (img) { img.src = z.foto || ''; img.style.display = z.foto ? 'block' : 'none'; } }">
+      onchange="const z = data.zaden.find(x => x.id === this.value); if (z) { document.getElementById('gewas-naam').value = z.soort; document.getElementById('gewas-ras').value = z.ras || ''; const img = document.getElementById('trommel-foto-preview'); if (img) { img.src = z.foto || ''; img.style.display = z.foto ? 'block' : 'none'; } } const g = document.getElementById('gewas-zaad-gebruik'); if (g) g.style.display = this.value ? '' : 'none';">
       <option value="">— zelf intypen —</option>
       ${trommel.map(z => `<option value="${z.id}">${escape(z.soort)}${z.ras ? " (" + escape(z.ras) + ")" : ""} · nog ±${z.hoeveelheid ?? 100}%</option>`).join("")}
     </select></label>
-    <img id="trommel-foto-preview" class="form-foto" style="display:none;" alt="zakjefoto">`;
+    <img id="trommel-foto-preview" class="form-foto" style="display:none;" alt="zakjefoto">
+    <div id="gewas-zaad-gebruik" style="display:none;">
+      <label class="veld">Hoeveel van het zakje heb je gebruikt?<select name="zaadGebruik">
+        <option value="0">niets registreren</option>
+        <option value="25">25%</option>
+        <option value="50">50%</option>
+        <option value="75">75%</option>
+        <option value="100">100% — zakje is op</option>
+      </select></label>
+      <p style="font-size:0.85rem; color:var(--grijs);">Wordt meteen van het zakje afgetrokken; leeg zakje gaat naar het archief.</p>
+    </div>`;
   return `
     ${trommelKeuze}
     <div id="mislukt-warn" class="waarschuwing" style="display:none;"></div>
@@ -1234,7 +1244,7 @@ function zaadFormulier(z) {
       <option value="eigen" ${eigen ? "selected" : ""}>Zelf geoogst</option>
     </select></label>
     <label class="veld">${eigen ? "Oogstdatum" : "Verpakkingsdatum"}<input type="date" name="verpakkingsdatum" required value="${escape(z.verpakkingsdatum || vandaagISO())}"></label>
-    <label class="veld">Inhoud van zakje (%)<input type="number" name="hoeveelheid" min="1" max="100" value="${z.hoeveelheid ?? 100}"></label>
+    <label class="veld">Inhoud van zakje (%)<input type="number" name="hoeveelheid" min="0" max="100" value="${z.hoeveelheid ?? 100}"></label>
     <label class="veld">Foto van zakje (optioneel)
       ${z.foto ? `<img src="${z.foto}" class="form-foto" alt="zakje ${escape(z.soort || "")}">` : ""}
       <input type="file" accept="image/*" id="zaad-foto-bestand">
@@ -1256,6 +1266,25 @@ function zaadKandidatenVoorGewas(gewasNaam) {
     const a = z.soort.toLowerCase();
     return (z.hoeveelheid ?? 100) > 0 && (a.includes(b) || b.includes(a));
   });
+}
+
+// pct van het zakje verbruiken; op = naar het archief
+function zakjeGebruik(z, pct) {
+  if (!z || !pct) return null;
+  z.hoeveelheid = Math.max(0, (z.hoeveelheid ?? 100) - pct);
+  return z.hoeveelheid > 0 ? "deel" : zakjeLeeg(z);
+}
+
+// leeg zakje naar het archief; staat er al een leeg zakje van dezelfde soort+ras, dan verdwijnt de kopie (foto gaat over)
+function zakjeLeeg(z) {
+  const dubbel = data.zaden.find(x => x.id !== z.id && (x.hoeveelheid ?? 100) <= 0
+    && x.soort.toLowerCase() === z.soort.toLowerCase() && (x.ras || "").toLowerCase() === (z.ras || "").toLowerCase());
+  if (dubbel) {
+    if (!dubbel.foto && z.foto) dubbel.foto = z.foto;
+    data.zaden = data.zaden.filter(x => x.id !== z.id);
+    return "dubbel";
+  }
+  return "leeg";
 }
 
 function zaadGebruikFormulier(kandidaten) {
@@ -1720,9 +1749,14 @@ document.getElementById("inhoud").addEventListener("click", e => {
       data.gewassen.push(nieuwGewas);
       regelOpvolgerTaak(nieuwGewas);
       if (w.standaardTaken) maakStandaardTaken(nieuwGewas);
-      bewaar(); render(); toast(inTrayFase(nieuwGewas)
-        ? "Gewas in tray — standaardtaken komen bij uitplanten 🌱"
-        : "Gewas toegevoegd — standaardtaken alleen als ze er nog niet waren 🌱");
+      const uitkomst = pakje ? zakjeGebruik(pakje, parseInt(w.zaadGebruik, 10) || 0) : null;
+      bewaar(); render();
+      const zakjeMelding = uitkomst === "dubbel" ? " — zakje op, stond al in het archief"
+        : uitkomst === "leeg" ? " — zakje op, naar het archief 🧙"
+        : uitkomst === "deel" ? ` — zakje: nog ±${pakje.hoeveelheid}% over` : "";
+      toast(inTrayFase(nieuwGewas)
+        ? "Gewas in tray — standaardtaken komen bij uitplanten 🌱" + zakjeMelding
+        : "Gewas toegevoegd" + zakjeMelding + " 🌱");
     });
   }
   if (d.bewerkGewas) {
@@ -1840,21 +1874,11 @@ document.getElementById("inhoud").addEventListener("click", e => {
           if (!z) return;
           const gebruikt = parseInt(v.gebruikt, 10) || 0;
           if (!gebruikt) return;
-          z.hoeveelheid = Math.max(0, (z.hoeveelheid ?? 100) - gebruikt);
-          if (z.hoeveelheid <= 0) {
-            const dubbel = data.zaden.find(x => x.id !== z.id && (x.hoeveelheid ?? 100) <= 0
-              && x.soort.toLowerCase() === z.soort.toLowerCase() && (x.ras || "").toLowerCase() === (z.ras || "").toLowerCase());
-            if (dubbel) {
-              if (!dubbel.foto && z.foto) dubbel.foto = z.foto;
-              data.zaden = data.zaden.filter(x => x.id !== z.id);
-              bewaar(); render(); toast(`${z.soort}: zakje op — stond al in het archief, kopie weggehaald 🧙`);
-            } else {
-              z.hoeveelheid = 0;
-              bewaar(); render(); toast(`${z.soort}: zakje op — naar het archief 🧙`);
-            }
-          } else {
-            bewaar(); render(); toast(`${z.soort}: nog ±${z.hoeveelheid}% over`);
-          }
+          const uitkomst = zakjeGebruik(z, gebruikt);
+          bewaar(); render();
+          if (uitkomst === "dubbel") toast(`${z.soort}: zakje op — stond al in het archief, kopie weggehaald 🧙`);
+          else if (uitkomst === "leeg") toast(`${z.soort}: zakje op — naar het archief 🧙`);
+          else toast(`${z.soort}: nog ±${z.hoeveelheid ?? 100}% over`);
         });
       }, 0);
     });
@@ -1941,10 +1965,13 @@ document.getElementById("inhoud").addEventListener("click", e => {
       data.zaden.push({
         id: uid(), soort: w.soort, ras: w.ras, bron: w.bron === "eigen" ? "eigen" : "gekocht",
         verpakkingsdatum: w.verpakkingsdatum,
-        hoeveelheid: Math.min(100, Math.max(1, parseInt(w.hoeveelheid, 10) || 100)),
+        hoeveelheid: Math.min(100, Math.max(0, parseInt(w.hoeveelheid, 10) || 100)),
         foto: foto || null, opmerking: w.opmerking
       });
-      bewaar(); render(); toast("Zakje toegevoegd \ud83e\udeb5");
+      const nw = data.zaden[data.zaden.length - 1];
+      const uitkomst = nw.hoeveelheid <= 0 ? zakjeLeeg(nw) : null;
+      bewaar(); render();
+      toast(uitkomst === "dubbel" ? "Zakje toegevoegd \u2014 stond al leeg in het archief, kopie weggehaald \ud83e\udeb5" : "Zakje toegevoegd \ud83e\udeb5");
     });
   }
   if (d.bewerkZaad) {
@@ -1955,11 +1982,13 @@ document.getElementById("inhoud").addEventListener("click", e => {
       Object.assign(z, {
         soort: w.soort, ras: w.ras, bron: w.bron === "eigen" ? "eigen" : "gekocht",
         verpakkingsdatum: w.verpakkingsdatum,
-        hoeveelheid: Math.min(100, Math.max(1, parseInt(w.hoeveelheid, 10) || 100)),
+        hoeveelheid: Math.min(100, Math.max(0, parseInt(w.hoeveelheid, 10) || 100)),
         foto: w.verwijderFoto ? null : (fotoVan ? fotoVan.foto : (foto || z.foto || null)),
         opmerking: w.opmerking
       });
-      bewaar(); render(); toast("Zakje bijgewerkt");
+      const uitkomst = z.hoeveelheid <= 0 ? zakjeLeeg(z) : null;
+      bewaar(); render();
+      toast(uitkomst === "dubbel" ? "Zakje bijgewerkt \u2014 leeg, kopie in het archief weggehaald" : "Zakje bijgewerkt");
     });
   }
   if (d.verwijderZaad) {
@@ -1992,10 +2021,13 @@ document.getElementById("inhoud").addEventListener("click", e => {
       data.zaden.push({
         id: uid(), soort: w.soort, ras: w.ras, bron: w.bron === "eigen" ? "eigen" : "gekocht",
         verpakkingsdatum: w.verpakkingsdatum,
-        hoeveelheid: Math.min(100, Math.max(1, parseInt(w.hoeveelheid, 10) || 100)),
+        hoeveelheid: Math.min(100, Math.max(0, parseInt(w.hoeveelheid, 10) || 100)),
         foto: foto || null, opmerking: w.opmerking
       });
-      bewaar(); render(); toast(`Nieuw zakje ${w.soort} toegevoegd 🧵`);
+      const nw = data.zaden[data.zaden.length - 1];
+      const uitkomst = nw.hoeveelheid <= 0 ? zakjeLeeg(nw) : null;
+      bewaar(); render();
+      toast(uitkomst === "dubbel" ? `Nieuw zakje ${w.soort} — stond al leeg in het archief, kopie weggehaald 🧵` : `Nieuw zakje ${w.soort} toegevoegd 🧵`);
     });
   }
 
@@ -2070,7 +2102,7 @@ document.addEventListener("change", e => {
 });
 
 // service worker registreren (offline gebruik) + automatisch herladen bij nieuwe versie
-const APP_VERSIE = "2.39";
+const APP_VERSIE = "2.40";
 if ("serviceWorker" in navigator) {
   navigator.serviceWorker.register("sw.js").catch(() => {});
   let reedsHerladen = false;
