@@ -102,8 +102,16 @@ const TAAKSJABLONEN = [
   { naam: "Watergeven", freqDagen: 2 },
   { naam: "Onkruid wieden", freqDagen: 7 },
   { naam: "Bemesten (compost)", freqDagen: 30 },
-  { naam: "Mulch aanleggen", freqDagen: 60 }
+  { naam: "Mulch aanleggen", freqDagen: 60 },
+  { naam: "Dieven (stamtomaat)", freqDagen: 7 }
 ];
+
+// Stamtomaten moeten gekeurd worden (dieven eruit), struiktomaten niet.
+// Herkenning: "stam" in soort of ras, naast "tomaat" — bijv. "stamtomaat", ras "stamtomaat San Marzano".
+function heeftDieven(naam, ras) {
+  const n = ((naam || "") + " " + (ras || "")).toLowerCase();
+  return n.includes("tomaat") && n.includes("stam");
+}
 
 // Waterbehoefte: hoe vaak een gewas in een gewone week water wil.
 // dorstig = elke dag (1), normaal = 2 dagen (standaard), zuinig = 4 dagen. Specifieke sleutels eerst.

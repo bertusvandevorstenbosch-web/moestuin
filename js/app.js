@@ -604,6 +604,16 @@ function maakStandaardTaken(gewas) {
       cropId: gewas.id, freqDagen: s.freqDagen, volgendeDatum: start
     });
   }
+  // stamtomaat: wekelijkse dieven-ronde (struiktomaten krijgen deze taak niet)
+  if (heeftDieven(gewas.naam, gewas.ras)) {
+    const naam = "Dieven (stamtomaat)";
+    const bestaatAl = data.taken.some(t =>
+      t.naam === naam && (t.perkId || null) === (gewas.perkId || null));
+    if (!bestaatAl) data.taken.push({
+      id: uid(), naam, perkId: gewas.perkId,
+      cropId: gewas.id, freqDagen: 7, volgendeDatum: start
+    });
+  }
 }
 
 // watertaak van een perk bijwerken: het dorstigste actieve gewas bepaalt de frequentie
@@ -2162,7 +2172,7 @@ document.addEventListener("change", e => {
 });
 
 // service worker registreren (offline gebruik) + automatisch herladen bij nieuwe versie
-const APP_VERSIE = "2.44";
+const APP_VERSIE = "2.45";
 if ("serviceWorker" in navigator) {
   navigator.serviceWorker.register("sw.js").catch(() => {});
   let reedsHerladen = false;
