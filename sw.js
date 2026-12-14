@@ -1,5 +1,5 @@
 // Service worker: cached de app-bestanden zodat de app offline werkt.
-const CACHE_NAAM = "moestuin-app-v57";
+const CACHE_NAAM = "moestuin-app-v58";
 const BESTANDEN = [
   "./",
   "./index.html",
