@@ -2,7 +2,7 @@
 
 const OPSLAGSLEUTEL = "moestuin-data-v1";
 
-const legeData = () => ({ perken: [], gewassen: [], taken: [], logboek: [], oogsten: [], compost: [], zaden: [] });
+const legeData = () => ({ perken: [], gewassen: [], taken: [], logboek: [], oogsten: [], compost: [], zaden: [], hittegolf: false });
 
 let data = laagData();
 
@@ -337,6 +337,19 @@ views.start = function () {
       }).join("")}
     </div>` : "";
 
+  const waterTaken = data.taken.filter(t => t.naam === "Watergeven");
+  const waterKaart = waterTaken.length ? `
+    <div class="kaart">
+      ${data.hittegolf ? `
+      <h2>☀️ Hittegolf actief</h2>
+      <p style="font-size:0.88rem;">Alle watertaken staan nu op <strong>dagelijks</strong>. Zet terug zodra het afkoelt of het flink regent.</p>
+      <button class="knop secundair" data-hittegolf>Regen terug — normaal schema</button>` : `
+      <h2>☀️ Hittegolf?</h2>
+      <p style="font-size:0.88rem;">Bij warmte wil vrijwel alles dagelijks water. Eén tik zet alle watertaken op dagelijks; nog een tik zet ze terug naar het normale schema per perk.</p>
+      <button class="knop" data-hittegolf>Hittegolf — alles dagelijks water</button>`}
+      <p style="font-size:0.78rem; color:var(--grijs); margin-top:6px;">Richtlijn, geen wet — vertrouw je eigen oordeel: kijk naar je planten, de grond en het weer.</p>
+    </div>` : "";
+
   const perkenOverzicht = data.perken.map(p => {
     const gewassen = data.gewassen.filter(g => g.perkId === p.id && !teeltAfgerond(g));
     return `<button class="perk-chip" data-ga="perken">
@@ -360,6 +373,8 @@ views.start = function () {
     </div>
 
     ${weerKaart}
+
+    ${waterKaart}
 
     ${trayKaart}
 
@@ -567,14 +582,37 @@ function maakStandaardTaken(gewas) {
   if (inTrayFase(gewas)) return;
   const start = vandaagISO();
   for (const s of TAAKSJABLONEN.slice(0, 3)) {
-    const bestaatAl = data.taken.some(t =>
+    const bestaande = data.taken.find(t =>
       t.naam === s.naam && (t.perkId || null) === (gewas.perkId || null));
-    if (bestaatAl) continue;
+    if (s.naam === "Watergeven") {
+      // waterbehoefte uit de kennisbank; op een perk wint het dorstigste gewas
+      const freq = data.hittegolf ? 1 : waterFreqDagen(gewas.naam);
+      if (bestaande) {
+        if (!data.hittegolf) bestaande.freqDagen = Math.min(bestaande.freqDagen, freq);
+        continue;
+      }
+      data.taken.push({
+        id: uid(), naam: s.naam, perkId: gewas.perkId,
+        cropId: gewas.id, freqDagen: freq, volgendeDatum: start
+      });
+      continue;
+    }
+    if (bestaande) continue;
     data.taken.push({
       id: uid(), naam: s.naam, perkId: gewas.perkId,
       cropId: gewas.id, freqDagen: s.freqDagen, volgendeDatum: start
     });
   }
+}
+
+// watertaak van een perk bijwerken: het dorstigste actieve gewas bepaalt de frequentie
+function werkWaterTakenBij(perkId) {
+  if (data.hittegolf) return;
+  const taak = data.taken.find(t => t.naam === "Watergeven" && (t.perkId || null) === (perkId || null));
+  if (!taak) return;
+  const actief = data.gewassen.filter(g =>
+    !teeltAfgerond(g) && !inTrayFase(g) && (g.perkId || null) === (perkId || null));
+  taak.freqDagen = actief.length ? Math.min(...actief.map(g => waterFreqDagen(g.naam))) : 2;
 }
 
 // welke zaden uit de zaadtrommel zijn zaaibaar in de maand dat het perk vrijkomt?
@@ -1770,6 +1808,7 @@ document.getElementById("inhoud").addEventListener("click", e => {
       const fotoVoor = await leesAfbeelding(document.getElementById("foto-voor-bestand").files[0]);
       const fotoAchter = await leesAfbeelding(document.getElementById("foto-achter-bestand").files[0]);
       const kwamUitTray = inTrayFase(g) && !!w.uitplantDatum;
+      const oudPerk = g.perkId;
       Object.assign(g, {
         naam: w.naam, ras: w.ras, perkId: w.perkId || null,
         zaaidatum: w.zaaidatum || null, oogstDatum: w.oogstDatum || null,
@@ -1783,14 +1822,18 @@ document.getElementById("inhoud").addEventListener("click", e => {
       });
       regelOpvolgerTaak(g);
       if (kwamUitTray) maakStandaardTaken(g);
+      werkWaterTakenBij(g.perkId);
+      if ((oudPerk || null) !== (g.perkId || null)) werkWaterTakenBij(oudPerk);
       bewaar(); render(); toast(kwamUitTray ? "Uitgeplant — standaardtaken gestart 🌱" : "Gewas bijgewerkt");
     });
   }
   if (d.verwijderGewas) {
     return bevestig("Gewas verwijderen? Ook de logboeknotities blijven staan.", () => {
+      const perk = (data.gewassen.find(g => g.id === d.verwijderGewas) || {}).perkId;
       data.gewassen = data.gewassen.filter(g => g.id !== d.verwijderGewas);
       data.oogsten = data.oogsten.filter(o => o.cropId !== d.verwijderGewas);
       data.taken = data.taken.filter(t => !(t.cropId === d.verwijderGewas && t.eenmalig));
+      werkWaterTakenBij(perk);
       bewaar(); render(); toast("Gewas verwijderd");
     });
   }
@@ -1957,6 +2000,17 @@ document.getElementById("inhoud").addEventListener("click", e => {
     return;
   }
 
+  if (d.hittegolf !== undefined) {
+    data.hittegolf = !data.hittegolf;
+    for (const t of data.taken.filter(t => t.naam === "Watergeven")) {
+      if (data.hittegolf) { t.freqDagen = 1; t.volgendeDatum = vandaagISO(); }
+      else werkWaterTakenBij(t.perkId);
+    }
+    bewaar(); render();
+    toast(data.hittegolf ? "☀️ Hittegolf — alle watertaken staan nu op dagelijks" : "💧 Normaal schema terug");
+    return;
+  }
+
   if (d.zaadArchief !== undefined) {
     zaadArchiefOpen = !zaadArchiefOpen;
     render();
@@ -2107,7 +2161,7 @@ document.addEventListener("change", e => {
 });
 
 // service worker registreren (offline gebruik) + automatisch herladen bij nieuwe versie
-const APP_VERSIE = "2.41";
+const APP_VERSIE = "2.42";
 if ("serviceWorker" in navigator) {
   navigator.serviceWorker.register("sw.js").catch(() => {});
   let reedsHerladen = false;

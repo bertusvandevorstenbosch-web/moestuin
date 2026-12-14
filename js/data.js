@@ -105,6 +105,26 @@ const TAAKSJABLONEN = [
   { naam: "Mulch aanleggen", freqDagen: 60 }
 ];
 
+// Waterbehoefte: hoe vaak een gewas in een gewone week water wil.
+// dorstig = elke dag (1), normaal = 2 dagen (standaard), zuinig = 4 dagen. Specifieke sleutels eerst.
+const WATERBEHOEFTE = {
+  "koolrabi": 2, "sperziebon": 2, "snijbiet": 1,
+  "sla": 1, "andijvie": 1, "spinazie": 1, "aziatische salade": 1, "paksoi": 1, "kool": 1,
+  "komkommer": 1, "courgette": 1, "meloen": 1, "pompoen": 1, "selderij": 1,
+  "radijs": 1, "basilicum": 1, "munt": 1,
+  "knoflook": 4, "ui": 4, "sjalot": 4, "wortel": 4, "pastinaak": 4,
+  "boon": 4, "tuinboon": 4, "erwt": 4,
+  "kamille": 4, "afrikaantje": 4, "blauwe knoop": 4, "wilgenroosje": 4, "beemdkroon": 4
+};
+
+function waterFreqDagen(naam) {
+  const n = (naam || "").toLowerCase();
+  for (const [sleutel, d] of Object.entries(WATERBEHOEFTE)) {
+    if (n.includes(sleutel)) return d;
+  }
+  return 2;
+}
+
 // Companion planting: goede en slechte buren per gewas.
 const COMPANION = {
   "tomaat": {
