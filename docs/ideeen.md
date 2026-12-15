@@ -1,0 +1,119 @@
+# Ideeën & mist-lijst — Moestuin-app
+
+> Werkdocument van Cruquius Crafts (Bert). Alles hieronder is **bewust nog niet gebouwd**.
+> Ideeën worden hier vastgelegd zodat ze niet verloren gaan en kunnen rijpen tot de
+> veldtest (2027) zegt dat ze moeten. Elke impuls gaat naar deze lijst, niet de app.
+
+## De toelatings-test (anti-overkill)
+
+Er zijn al te veel apps waar je misschien maar 10% van gebruikt — deze app moet het
+omgekeerde zijn: saai, klein, en 100% gebruikt. Een nieuw idee mag alleen in de app als
+het op alle drie de vragen **ja** antwoordt:
+
+1. Stáákt het een tuinmoment?
+2. Kost het minder dan 10 seconden in gebruik?
+3. Kan het niet met wat er al is?
+
+Drie keer ja → bouwen. Anders → op deze lijst.
+
+## Verdienmodel (na het testjaar)
+
+| Laag | Prijs | Inhoud |
+|---|---|---|
+| 1 — Gratis | €0 | Gelimiteerd (±10 gewassen). **Geen reclame.** |
+| 2 — Volledig | €9,99 eenmalig | Offline, lokaal, alle functies. Kennisbank groeit gratis mee via updates. |
+| 3 — Sync | €1,49/maand of €9,99/jaar | Sync tussen apparaten en tuin-genoten. |
+
+- Domeinnaam is al in bezit; app draait via GitHub Pages
+- Android eerst, iOS later ("crapple")
+- De €9,99 koopt geen knopjes maar een kennisbank die meegroeit
+
+## Sync-ontwerp (Laag 3) — het Henkie & Miep-scenario
+
+*Uitgedacht, nog niet gebouwd. Grootste sprong: introduceert accounts en een server.*
+
+- **Sync hoort bij de tuin, niet bij de persoon.** Eén tuin = één abonnement.
+- Henkie koopt Laag 2, neemt sync, maakt een "tuin" aan en krijgt een
+  **uitnodigingscode**. Miep installeert de app (gratis), vult de code in en zit
+  in dezelfde tuin.
+- **Niet beide kopen**: Laag 2 + sync per huishouden/tuin. De app is een PWA —
+  afdwingen is toch niet mogelijk; eerlijk aanbieden is de groei-motor
+  (mede-tuinders zien de volledige app en vertellen het verder). Wie een eigen
+  tweede tuin wil, koopt zelf Laag 2.
+- **Techniek, simpel gehouden:**
+  - Data blijft lokaal (zoals nu); de server is **dom**: hij bewaart alleen een
+    versleuteld pakket per tuin en deelt het uit — hij kijkt niet mee
+    (past bij "de tuinder is eigenaar van zijn data")
+  - Sync bij openen van de app en na wijzigingen
+  - **Botsingen**: laatste schrijver wint, per onderdeel (gewas, taak, zakje
+    apart). Twee mensen bewerken zelden hetzelfde zakje tegelijk; logboek is
+    toevoegen en kan nooit data verliezen
+  - Foto's: klein (±30 kB), één keer uploaden, reizen mee
+
+## Webshop-samenwerking (Feggies)
+
+*De adventskalender van 2025 kwam al van Feggies — alle zakjes zitten al in de
+kennisbank. Dat is de pitch.*
+
+- **Geen per-zaad deeplinks** (onderhoudsval); geen echte webshop-integratie
+  (API/voorraad/betalen = "de rare versie")
+- Wel: aparte sectie in de app met **partner-link + beschrijving**, en de webshop
+  linkt terug naar de app. Eventueel kortingscode **CRUQUIUS**
+- Feggies past bij de app-filosofie: biologisch, herproduceerbaar zaad,
+  "de tuinder is eigenaar"
+- **Pas na het testjaar** benaderen, met een werkende demo
+
+## Leer-modus (v3)
+
+De app rekent per gewas **Bert's eigen gemiddelde** uit zijn eigen historie
+(zaai→oogst, tray→uitplant) en gebruikt dat in plaats van de generieke
+GROEIDUUR-tabel. "De natuur laat zich niet sturen" — eigen data is weten,
+generieke tabellen zijn gokken.
+
+- Wacht op **2 seizoenen data**; niet eerder bouwen
+- Vereist dat de registratie (zaaidatum, uitplantdatum, oogst) nu al netjes
+  blijft — datamodel is er klaar voor
+
+## Bekende beperkingen (bewust geaccepteerd, januari-ronde)
+
+- **Substring-matching**: de kennisbank herkent via "bevat de naam de sleutel?".
+  Twee valkuilen:
+  - *Botsing*: te algemene sleutel vangt het verkeerde gewas (bijv. "wortel"
+    matcht ook "wortelpeterselie"). Specifieke sleutels staan daarom vóór
+    algemene (koolrabi vóór kool, sperziebon vóór boon, snijbiet vóór biet) —
+    maar dat is met de hand gegokt, niet systematisch gecheckt
+  - *Miss*: intypnaam bevat de sleutel niet (bijv. "wilgenroos" vs
+    "wilgenroosje" — opgelost met alias in alle tabellen)
+- **Botsing-check (januari)**: systematische ronde — alle sleutels tegen alle
+  zakjes-namen die Bert heeft ingetypend (de advent-trommel is de testset).
+  Botsing → sleutel specifieker maken of volgorde fixen; miss → alias toevoegen
+- Taken-dedupe op exacte sjabloon-naam; meerdere tuinders onmogelijk zonder
+  backend (dat is precies Laag 3)
+
+## Januari-lijst (na kerst)
+
+- Lufa + augurk zaaimanden toevoegen (groeiduur bestaat al: lufa 20, augurk 12);
+  zakjes worden pas gekocht na 24 december
+- Overige adventzaden in de kennisbank
+- Botsing-check (zie hierboven)
+- Perken aanmaken: 4 bakken 80×300, kas 60×270, kleine kas 60×80, venkel apart,
+  tomaten mogelijk buiten (5 planten), komkommers/lufa/augurken in kas aan koorden
+- Half A4'tje testinstructie voor Anita (lage drempel om problemen door te geven)
+- Suzanne pas werven als ze echt begint met telen
+
+## 2027 — het testjaar
+
+- Testers: **Bert** (voedselvoorziening) + **Anita** (buurvrouw, telt actief,
+  wilige tester) + eventueel **Suzanne** (wachten tot ze begint)
+- Eén volledig groeiseizoen; alles dat mist → mist-lijst → v3
+- Daarna pas: publiceren, verdienmodel, webshop-partnership
+
+## Bewust NIET gebouwd (en waarom)
+
+| Idee | Waarom niet |
+|---|---|
+| Bed-grid visueel slepen | Grapje, geen tuinmoment |
+| AI-fotodiagnose | Gimmick, past niet bij 10-seconden-test |
+| Meerdere tuinders | Onmogelijk zonder backend = Laag 3 |
+| Weerherinneringen | Weer-data is er (Open-Meteo), maar push-bommen storen |
+| Ads in de gratis laag | Tegen de filosofie; Laag 1 blijft reclamevrij |
