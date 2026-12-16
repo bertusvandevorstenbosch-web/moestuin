@@ -134,6 +134,18 @@ bekeken, zodat het een rijp plan is als de tijd er is — geen droom zonder cijf
 
 **Volgorde: eerst meertalig, dan klimaatzones.**
 
+**Tussenstap (Bert, dec 2026): bij de livegang direct tweetalig NL/EN.**
+"Ik wil hem wel 2 talig maken — hoop expats in Nederland, en dat zet de deur
+op een kier voor internationaal en kijken of er vraag is."
+
+- Slim: de expat-groep in NL tuint in hetzelfde klimaat — **geen zone-werk
+  nodig**, alleen de taal-laag. De kennisbank kan ongewijzigd blijven
+- Tegelijk is het een **gratis vraag-test**: hoeveel Engelstaligen pakken 'm?
+  Als dat aantal groeit, is dat het echte signaal om door te gaan naar
+  meerdere talen en zones; als het stilblijft, kost de tweetaligheid bijna niets
+- Interface-refactor (vertaalwoordenboek) is dan al deels gedaan vóór de
+  tweede taal er echt aan moet geloven
+
 1. **Meertalig** (goedkoopst, grootste bereik):
    - Interface: ~2314 regels app.js met hardcoded NL-strings → vertaalwoordenboek.
      Saaie mechanische refactor, paar dagen tot een week met AI-hulp
