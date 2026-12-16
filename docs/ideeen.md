@@ -74,6 +74,24 @@ generieke tabellen zijn gokken.
 - Vereist dat de registratie (zaaidatum, uitplantdatum, oogst) nu al netjes
   blijft — datamodel is er klaar voor
 
+## Kennisbank-aanvraagknop
+
+*Bert's idee (december): als een zaad/gewas niet in de kennisbank staat, een knop
+"aanvragen" die automatisch een mail naar Bert stuurt.*
+
+- **Waarom goed**: de kennisbank groeit dan mee met wat gebruikers écht missen —
+  gratis requirements-verzameling. En het lost een eerlijk gat op: substring-match
+  kan niet alles vangen, soms staat het er gewoon (nog) niet in
+- **Techniek, serverloos**: géén backend nodig — een `mailto:`-link met het
+  ingetypte gewas (en evt. ras) alvast in de body. Werkt offline-vriendelijk,
+  past bij "de app is lokaal", en Bert ziet aanvragen in zijn eigen inbox
+- **Wacht op**: het testjaar. Bij meerdere gebruikers wordt dit een mailbox vol
+  aanvragen — dan pas bouwen, en evt. combineren met de webshop-partner-sectie
+  ("staat niet in de bank? bestel het zaad bij Feggies")
+- **Toelatings-test**: vraag 1 ja (je wilt telen en de bank kent het niet),
+  vraag 2 ja (één tik), vraag 3 twijfel — informatie staat deels al in de
+  ouderwetse hint. Daarom: op de lijst, niet in de app
+
 ## Bekende beperkingen (bewust geaccepteerd, januari-ronde)
 
 - **Substring-matching**: de kennisbank herkent via "bevat de naam de sleutel?".
