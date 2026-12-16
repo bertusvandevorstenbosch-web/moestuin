@@ -126,6 +126,34 @@ generieke tabellen zijn gokken.
 - Eén volledig groeiseizoen; alles dat mist → mist-lijst → v3
 - Daarna pas: publiceren, verdienmodel, webshop-partnership
 
+## Aflever-ritueel (PWA → APK-verhuis)
+
+*Bert's plan (december): als de app als APK verschijnt, wordt de PWA niet
+zomaar weggegooid — wie 'm heeft, verdient een fatsoenlijk afscheid.*
+
+1. **Laatste PWA-update (±1 maand vóór de verhuizing)**: app blijft volledig
+   functioneel, maar toont een melding op het startscherm:
+   - "Deze app verhuist naar een losse app. Maak nu een backup."
+   - **Vastgelegde einddatum** na welke de melding prominent blijft staan
+   - Service worker: nieuwe `CACHE_NAAM` deployen zódat de melding iedereen
+     bereikt zolang ze nog verbinding hebben (gecached versies blijven anders
+     gewoon de oude app tonen)
+2. **Backup die de nieuwe versie kan lezen**: zelfde `moestuin-data-v1`-formaat
+   in de APK, zodat import gewoon doorgaat en niemand data kwijtraakt
+3. **Daarna**: GitHub Pages houdt alleen de verhuis-boodschap over
+   (niet weggooien — het bordje is de weg voor wie later komt)
+
+### De 10-keuze: sluiten, nooit wissen
+
+Wie meer dan **±10 gewassen** overzet naar de gratis Laag 1 van de nieuwe app:
+
+- Kiest er 10 om actief te houden, óf koopt de upgrade en behoudt álles
+- **De rest wordt vergrendeld, niet verwijderd**: "🔒 Upgrade om terug te halen"
+  — het volledige backup-bestand blijft immers op hun toestel staan
+- Betalen → alles komt terug, inclusief logboek en oogst-historie
+- Waarom: verwijderen van jaren tuinwerk voor €10 is geen conversie, dat is
+  een boze mail. Vergrendelen voelt als wachten; wissen voelt als diefstal
+
 ## Bewust NIET gebouwd (en waarom)
 
 | Idee | Waarom niet |
