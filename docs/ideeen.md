@@ -110,9 +110,10 @@ generieke tabellen zijn gokken.
 
 ## Januari-lijst (na kerst)
 
-- Lufa + augurk zaaimanden toevoegen (groeiduur bestaat al: lufa 20, augurk 12);
-  zakjes worden pas gekocht na 24 december
-- Overige adventzaden in de kennisbank
+- Lufa zaaimanden toevoegen (groeiduur 20 bestaat al; zakjes pas na 24 dec).
+  Augurk is al afgerond: "Profi 1" zat in de voorraad en zit sinds dec in de bank
+- Overige adventzaden: grootste deel zat er al in (8 zakjes dec + venkel);
+  wat in januari bijkomt volgt hetzelfde recept: alle tabellen + alias
 - Botsing-check (zie hierboven)
 - Perken aanmaken: 4 bakken 80×300, kas 60×270, kleine kas 60×80, venkel apart,
   tomaten mogelijk buiten (5 planten), komkommers/lufa/augurken in kas aan koorden

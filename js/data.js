@@ -1,10 +1,10 @@
 // Vaste naslagdata voor de Moestuin-app (Nederlands klimaat).
 
 const GEWASFAMILIES = {
-  "nachtschade": ["tomaat", "aardappel", "paprika", "aubergine", "peper", "jalap", "physalis", "tomatillo"],
+  "nachtschade": ["tomaat", "aardappel", "paprika", "aubergine", "peper", "jalap", "physalis", "tomatillo", "habanero"],
   "kruisbloemigen": ["kool", "broccoli", "bloemkool", "radijs", "rucola", "paksoi", "koolrabi", "spruitjes", "aziatische salade"],
   "vlinderbloemigen": ["boon", "bone", "erwt", "erwtje", "kapucijner", "tuinboon", "snijboon", "prinsessenboon", "lupine"],
-  "cucurbitaceae": ["komkommer", "courgette", "pompoen", "meloen", "kalebas"],
+  "cucurbitaceae": ["komkommer", "augurk", "courgette", "pompoen", "meloen", "kalebas"],
   "composieten": ["sla", "andijvie", "witlof", "artisjok", "zonnebloem", "endive", "cosmos", "schorsener"],
   "leliefamilie": ["ui", "uitje", "knoflook", "prei", "sjalot", "bieslook"],
   "wortelfamilie": ["wortel", "peen", "pastinaak", "venkel", "peterselie", "karwij"],
@@ -161,8 +161,9 @@ const WATERBEHOEFTE = {
   "knoflook": 4, "ui": 4, "sjalot": 4, "wortel": 4, "pastinaak": 4,
   "boon": 4, "tuinboon": 4, "erwt": 4,
   "kamille": 4, "afrikaantje": 4, "blauwe knoop": 4, "wilgenroosje": 4, "wilgenroos": 4, "beemdkroon": 4, "cosmos": 4,
-  "venkel": 1, "citroenmelisse": 2, "physalis": 2, "tomatillo": 2,
-  "lupine": 4, "dropplant": 4, "agastache": 4, "koningskaars": 4, "verbascum": 4, "schorsener": 4
+  "venkel": 1, "citroenmelisse": 2, "physalis": 2, "tomatillo": 2, "augurk": 1,
+  "lupine": 4, "dropplant": 4, "agastache": 4, "koningskaars": 4, "verbascum": 4, "schorsener": 4,
+  "oost-indische kers": 4, "oostindische kers": 4
 };
 
 function waterFreqDagen(naam) {
@@ -304,7 +305,8 @@ const PLANTAFSTAND = {
   "basilicum": 25, "dille": 25, "peterselie": 15, "selderij": 30, "munt": 30,
   "kamille": 20, "bernagie": 30, "afrikaantje": 20,
   "lupine": 30, "dropplant": 30, "agastache": 30, "koningskaars": 40, "verbascum": 40,
-  "citroenmelisse": 30, "physalis": 60, "tomatillo": 60, "schorsener": 10
+  "citroenmelisse": 30, "physalis": 60, "tomatillo": 60, "schorsener": 10,
+  "augurk": 50, "habanero": 40, "oost-indische kers": 30, "oostindische kers": 30
 };
 
 function plantAfstand(naam) {
@@ -332,7 +334,8 @@ const ZAAIMAANDEN = {
   "kamille": [4, 5], "bernagie": [4, 5], "afrikaantje": [4, 5], "zonnebloem": [4, 5], "cosmos": [4, 5],
   "venkel": [4, 5, 6], "lupine": [4, 5, 9], "dropplant": [3, 4, 5], "agastache": [3, 4, 5],
   "koningskaars": [4, 5, 9], "verbascum": [4, 5, 9], "citroenmelisse": [3, 4, 5],
-  "physalis": [3, 4], "tomatillo": [3, 4], "schorsener": [3, 4, 5]
+  "physalis": [3, 4], "tomatillo": [3, 4], "schorsener": [3, 4, 5],
+  "augurk": [4, 5], "habanero": [2], "oost-indische kers": [4, 5], "oostindische kers": [4, 5]
 };
 
 function zaaiMaanden(naam) {
@@ -403,7 +406,11 @@ const ZAAIINFO = {
   "citroenmelisse": { diepte: 0, kiem: "20 °C — lichtkiemer, kiemt traag" },
   "physalis": { diepte: 0.5, kiem: "20–25 °C (voorzaaien in tray)" },
   "tomatillo": { diepte: 0.5, kiem: "20–25 °C (voorzaaien in tray)" },
-  "schorsener": { diepte: 2, kiem: "10–20 °C — kiemt traag, direct zaaien" }
+  "schorsener": { diepte: 2, kiem: "10–20 °C — kiemt traag, direct zaaien" },
+  "augurk": { diepte: 1.5, kiem: "20–25 °C" },
+  "habanero": { diepte: 0.5, kiem: "25–30 °C — kiemt traag (2–4 weken)" },
+  "oost-indische kers": { diepte: 2, kiem: "15–20 °C" },
+  "oostindische kers": { diepte: 2, kiem: "15–20 °C" }
 };
 const ZAAIINFO_STANDAARD = { diepte: 1, kiem: "15–25 °C" };
 
@@ -424,7 +431,8 @@ const ZAADHOUDBAARHEID = {
   "wortel": 4, "sla": 4, "koriander": 4, "biet": 4, "radijs": 4,
   "kool": 4, "boon": 4, "sperziebon": 4, "erwt": 4, "venkel": 4, "dille": 4, "basilicum": 4,
   "paprika": 5, "peper": 5,
-  "tomaat": 6, "komkommer": 6, "courgette": 6, "pompoen": 6, "meloen": 6
+  "tomaat": 6, "komkommer": 6, "augurk": 6, "courgette": 6, "pompoen": 6, "meloen": 6,
+  "habanero": 5
 };
 const ZAADHOUDBAARHEID_STANDAARD = 4;
 
@@ -449,6 +457,7 @@ const GROEIDUUR = {
   "blauwe knoop": 60, "wilgenroosje": 56, "wilgenroos": 56, "beemdkroon": 52, "jalap": 22, "cosmos": 14,
   "lupine": 52, "dropplant": 20, "agastache": 20, "koningskaars": 56, "verbascum": 56,
   "citroenmelisse": 10, "physalis": 18, "tomatillo": 18, "schorsener": 18,
+  "habanero": 28, "oost-indische kers": 10, "oostindische kers": 10,
   "wortel": 14, "biet": 12, "pastinaak": 26, "erwt": 11, "boon": 9,
   "mais": 12, "courgette": 12, "komkommer": 12, "pompoen": 18, "meloen": 16,
   "venkel": 12, "koriander": 10, "dille": 8, "peterselie": 10, "basilicum": 10,
