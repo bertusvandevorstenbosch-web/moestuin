@@ -1,11 +1,11 @@
 // Vaste naslagdata voor de Moestuin-app (Nederlands klimaat).
 
 const GEWASFAMILIES = {
-  "nachtschade": ["tomaat", "aardappel", "paprika", "aubergine", "peper", "jalap"],
+  "nachtschade": ["tomaat", "aardappel", "paprika", "aubergine", "peper", "jalap", "physalis", "tomatillo"],
   "kruisbloemigen": ["kool", "broccoli", "bloemkool", "radijs", "rucola", "paksoi", "koolrabi", "spruitjes", "aziatische salade"],
-  "vlinderbloemigen": ["boon", "bone", "erwt", "erwtje", "kapucijner", "tuinboon", "snijboon", "prinsessenboon"],
+  "vlinderbloemigen": ["boon", "bone", "erwt", "erwtje", "kapucijner", "tuinboon", "snijboon", "prinsessenboon", "lupine"],
   "cucurbitaceae": ["komkommer", "courgette", "pompoen", "meloen", "kalebas"],
-  "composieten": ["sla", "andijvie", "witlof", "artisjok", "zonnebloem", "endive", "cosmos"],
+  "composieten": ["sla", "andijvie", "witlof", "artisjok", "zonnebloem", "endive", "cosmos", "schorsener"],
   "leliefamilie": ["ui", "uitje", "knoflook", "prei", "sjalot", "bieslook"],
   "wortelfamilie": ["wortel", "peen", "pastinaak", "venkel", "peterselie", "karwij"],
   "bietfamilie": ["biet", "rode biet", "spinazie", "snijbiet", "mangold", "wortelraap"],
@@ -160,7 +160,9 @@ const WATERBEHOEFTE = {
   "radijs": 1, "basilicum": 1, "munt": 1,
   "knoflook": 4, "ui": 4, "sjalot": 4, "wortel": 4, "pastinaak": 4,
   "boon": 4, "tuinboon": 4, "erwt": 4,
-  "kamille": 4, "afrikaantje": 4, "blauwe knoop": 4, "wilgenroosje": 4, "wilgenroos": 4, "beemdkroon": 4, "cosmos": 4
+  "kamille": 4, "afrikaantje": 4, "blauwe knoop": 4, "wilgenroosje": 4, "wilgenroos": 4, "beemdkroon": 4, "cosmos": 4,
+  "venkel": 1, "citroenmelisse": 2, "physalis": 2, "tomatillo": 2,
+  "lupine": 4, "dropplant": 4, "agastache": 4, "koningskaars": 4, "verbascum": 4, "schorsener": 4
 };
 
 function waterFreqDagen(naam) {
@@ -300,7 +302,9 @@ const PLANTAFSTAND = {
   "biet": 10, "spinazie": 12, "snijbiet": 30,
   "aardappel": 35, "aardbei": 30, "mais": 35,
   "basilicum": 25, "dille": 25, "peterselie": 15, "selderij": 30, "munt": 30,
-  "kamille": 20, "bernagie": 30, "afrikaantje": 20
+  "kamille": 20, "bernagie": 30, "afrikaantje": 20,
+  "lupine": 30, "dropplant": 30, "agastache": 30, "koningskaars": 40, "verbascum": 40,
+  "citroenmelisse": 30, "physalis": 60, "tomatillo": 60, "schorsener": 10
 };
 
 function plantAfstand(naam) {
@@ -325,7 +329,10 @@ const ZAAIMAANDEN = {
   "kool": [4, 5, 6], "paksoi": [6, 7, 8], "spruit": [4, 5], "koolrabi": [4, 5, 6],
   "selderij": [3, 4], "peterselie": [3, 4, 5, 6], "koriander": [4, 5, 6, 7, 8],
   "dille": [4, 5, 6, 7], "basilicum": [4], "munt": [4, 5],
-  "kamille": [4, 5], "bernagie": [4, 5], "afrikaantje": [4, 5], "zonnebloem": [4, 5], "cosmos": [4, 5]
+  "kamille": [4, 5], "bernagie": [4, 5], "afrikaantje": [4, 5], "zonnebloem": [4, 5], "cosmos": [4, 5],
+  "venkel": [4, 5, 6], "lupine": [4, 5, 9], "dropplant": [3, 4, 5], "agastache": [3, 4, 5],
+  "koningskaars": [4, 5, 9], "verbascum": [4, 5, 9], "citroenmelisse": [3, 4, 5],
+  "physalis": [3, 4], "tomatillo": [3, 4], "schorsener": [3, 4, 5]
 };
 
 function zaaiMaanden(naam) {
@@ -387,7 +394,16 @@ const ZAAIINFO = {
   "bernagie": { diepte: 1, kiem: "15–25 °C" },
   "afrikaantje": { diepte: 0.5, kiem: "18–22 °C" },
   "zonnebloem": { diepte: 2.5, kiem: "18–25 °C" },
-  "venkel": { diepte: 0.5, kiem: "15–20 °C" }
+  "venkel": { diepte: 0.5, kiem: "15–20 °C" },
+  "lupine": { diepte: 1, kiem: "15–20 °C" },
+  "dropplant": { diepte: 0, kiem: "20–22 °C — lichtkiemer" },
+  "agastache": { diepte: 0, kiem: "20–22 °C — lichtkiemer" },
+  "koningskaars": { diepte: 0, kiem: "10–20 °C — lichtkiemer" },
+  "verbascum": { diepte: 0, kiem: "10–20 °C — lichtkiemer" },
+  "citroenmelisse": { diepte: 0, kiem: "20 °C — lichtkiemer, kiemt traag" },
+  "physalis": { diepte: 0.5, kiem: "20–25 °C (voorzaaien in tray)" },
+  "tomatillo": { diepte: 0.5, kiem: "20–25 °C (voorzaaien in tray)" },
+  "schorsener": { diepte: 2, kiem: "10–20 °C — kiemt traag, direct zaaien" }
 };
 const ZAAIINFO_STANDAARD = { diepte: 1, kiem: "15–25 °C" };
 
@@ -431,6 +447,8 @@ const GROEIDUUR = {
   "artisjok": 26, "lufa": 20, "augurk": 12,
   "radijs": 4, "sla": 8, "andijvie": 11, "spinazie": 9, "snijbiet": 11, "aziatische salade": 5,
   "blauwe knoop": 60, "wilgenroosje": 56, "wilgenroos": 56, "beemdkroon": 52, "jalap": 22, "cosmos": 14,
+  "lupine": 52, "dropplant": 20, "agastache": 20, "koningskaars": 56, "verbascum": 56,
+  "citroenmelisse": 10, "physalis": 18, "tomatillo": 18, "schorsener": 18,
   "wortel": 14, "biet": 12, "pastinaak": 26, "erwt": 11, "boon": 9,
   "mais": 12, "courgette": 12, "komkommer": 12, "pompoen": 18, "meloen": 16,
   "venkel": 12, "koriander": 10, "dille": 8, "peterselie": 10, "basilicum": 10,
