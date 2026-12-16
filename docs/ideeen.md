@@ -126,6 +126,32 @@ generieke tabellen zijn gokken.
 - Eén volledig groeiseizoen; alles dat mist → mist-lijst → v3
 - Daarna pas: publiceren, verdienmodel, webshop-partnership
 
+## Internationale uitbreiding (2028/2029 — verre horizon)
+
+*Bert, dec 2026: "dit gaan we op zeker nu niet doen, dit is pas op zijn vroegst
+voor 2028, maar realistisch niet voor 2029."* De haalbaarheid is wel al even
+bekeken, zodat het een rijp plan is als de tijd er is — geen droom zonder cijfers.
+
+**Volgorde: eerst meertalig, dan klimaatzones.**
+
+1. **Meertalig** (goedkoopst, grootste bereik):
+   - Interface: ~2314 regels app.js met hardcoded NL-strings → vertaalwoordenboek.
+     Saaie mechanische refactor, paar dagen tot een week met AI-hulp
+   - Kennisbank-inhoud (zaaiinfo, taken, plagen): 139 entries + taak-teksten —
+     geen vertaalwerk maar inhoudelijk werk per taal
+2. **Klimaatzones** (zwaarder):
+   - Code is meevallend: "zone" als instelling, per tabel een zone-variant
+   - Maar elke zone = een tweede kennisbank. ZAAISCHEMA, ZAAIMAANDEN, vaste
+     momenttaken (knoflook 1 juni, spruitkool 20 aug — klimaat-gebonden data),
+     GROEIDUUR, WATERBEHOEFTE, PLAGEN-timing: niet schuiven maar opnieuw
+     uitzoeken, door iemand die dáár tuiniert
+   - Per zone één doen, met een zone-echte tuinder als mede-auteur — de
+     Nederlandse kennisbank wordt dan het formaat dat anderen invullen
+
+**Waarom deze volgorde**: het testjaar 2027 bewijst eerst dat de kern klopt in
+één taal en één klimaat. De scheiding data.js ↔ app.js is al de naad waar talen
+en zones later tussenschuiven.
+
 ## Aflever-ritueel (PWA → APK-verhuis)
 
 *Bert's plan (december): als de app als APK verschijnt, wordt de PWA niet
