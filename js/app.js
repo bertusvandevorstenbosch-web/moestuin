@@ -685,8 +685,8 @@ function werkWaterTakenBij(perkId) {
 function zaadKandidaten(vrijMaand) {
   return data.zaden.filter(z => {
     if ((z.hoeveelheid ?? 100) <= 0) return false;
-    const m = zaaiMaanden(z.soort);
-    return m && m.includes(vrijMaand);
+    const zm = zaaiMaanden(z.soort);
+    return zm && zm.buiten && zm.buiten.includes(vrijMaand);
   }).map(z => z.soort);
 }
 
@@ -1470,13 +1470,13 @@ function zaadGebruikFormulier(kandidaten) {
 }
 
 function kanNuGezaaid(z) {
-  const maanden = zaaiMaanden(z.soort);
+  const maanden = alleZaaiMaanden(zaaiMaanden(z.soort));
   return !!maanden && maanden.includes(new Date().getMonth() + 1);
 }
 
 // hoeveel maanden tot de eerstvolgende zaaimaand (1 = volgende maand; 999 = niet in de kennisbank)
 function volgendeZaaiOffset(soort) {
-  const maanden = zaaiMaanden(soort);
+  const maanden = alleZaaiMaanden(zaaiMaanden(soort));
   if (!maanden) return 999;
   const nu = new Date().getMonth() + 1;
   for (let o = 1; o <= 12; o++) {
@@ -1510,20 +1510,29 @@ function zaadDetailHtml(z) {
 }
 
 function zaaiTekst(z) {
-  const maanden = zaaiMaanden(z.soort);
-  if (!maanden) return null;
+  const zm = zaaiMaanden(z.soort);
+  if (!zm) return null;
   const AFKORTINGEN = ["jan", "feb", "mrt", "apr", "mei", "jun", "jul", "aug", "sep", "okt", "nov", "dec"];
   const afk = m => AFKORTINGEN[m - 1];
-  const reeksen = [];
-  let start = maanden[0], vorige = maanden[0];
-  for (const m of maanden.slice(1)) {
-    if (m === vorige + 1) { vorige = m; continue; }
+  const reeks = maanden => {
+    if (!maanden || !maanden.length) return null;
+    const reeksen = [];
+    let start = maanden[0], vorige = maanden[0];
+    for (const m of maanden.slice(1)) {
+      if (m === vorige + 1) { vorige = m; continue; }
+      reeksen.push(start === vorige ? afk(start) : afk(start) + "\u2013" + afk(vorige));
+      start = m;
+      vorige = m;
+    }
     reeksen.push(start === vorige ? afk(start) : afk(start) + "\u2013" + afk(vorige));
-    start = m;
-    vorige = m;
-  }
-  reeksen.push(start === vorige ? afk(start) : afk(start) + "\u2013" + afk(vorige));
-  return reeksen.join(", ");
+    return reeksen.join(", ");
+  };
+  const delen = [];
+  const kas = reeks(zm.kas);
+  if (kas) delen.push("Onder glas: " + kas);
+  const buiten = reeks(zm.buiten);
+  if (buiten) delen.push("Buiten: " + buiten + (zm.direct ? " \u2014 direct zaaien, niet verplanten" : ""));
+  return delen.length ? delen.join(" \u00b7 ") : null;
 }
 
 let zaadArchiefOpen = false;
@@ -2300,7 +2309,7 @@ document.addEventListener("change", e => {
 });
 
 // service worker registreren (offline gebruik) + automatisch herladen bij nieuwe versie
-const APP_VERSIE = "2.53";
+const APP_VERSIE = "2.54";
 if ("serviceWorker" in navigator) {
   navigator.serviceWorker.register("sw.js").catch(() => {});
   let reedsHerladen = false;
