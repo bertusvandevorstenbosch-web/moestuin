@@ -34,7 +34,7 @@ const ZAAISCHEMA = {
   1:  { zaai: [], plant: ["stokuien (onder glas)"], oogst: ["winterpostelein", "andijvie (dekfol)"] },
   2:  { zaai: ["pepers", "paprika's", "aubergines (binnen)", "tomaten (binnen, late maand)"], plant: [], oogst: ["wintergroenten", "peterselie"] },
   3:  { zaai: ["erwten", "wortels", "radijs", "spinazie", "sla (onder glas)", "stokbonen (onder glas)"], plant: ["aardappelen (vroeg)", "uitjes", "sjalotten"], oogst: ["spruitjes", "winterkool", "prei"] },
-  4:  { zaai: ["wortels", "radijs", "sla", "bieten", "erwten", "koolsoorten", "snijbiet"], plant: ["aardappelen", "uienzetten"], oogst: ["radijs", "spinazie", "lente-uitjes"] },
+  4:  { zaai: ["wortels", "radijs", "sla", "bieten", "erwten", "koolsoorten", "snijbiet", "courgettes (onder glas, late maand)"], plant: ["aardappelen", "uienzetten"], oogst: ["radijs", "spinazie", "lente-uitjes"] },
   5:  { zaai: ["bonen", "maïs", "komkommers (buiten, late maand)", "courgettes", "sla (om de paar weken)"], plant: ["tomaten (buiten, na ijsheiligen)", "paprika", "komkommer"], oogst: ["radijs", "sla", "vroege aardappelen (late maand)"] },
   6:  { zaai: ["bonen", "sla", "wortels (late maand)", "radijs", "andijvie"], plant: ["pompoenen", "koolsoorten", "prei"], oogst: ["sla", "radijs", "eerste courgettes", "doperwten"] },
   7:  { zaai: ["sla (zomersla)", "andijvie", "spinazie (late maand)", "radijs", "herfstbieten"], plant: ["herfstprei"], oogst: ["tomaten", "courgettes", "bonen", "komkommers", "aardappelen"] },
@@ -318,32 +318,44 @@ function plantAfstand(naam) {
 }
 
 // Zaaimaanden per soort (zaai of plant, NL klimaat; onbekende soorten krijgen geen zaai-advies).
+// Zaaimomenten per soort: kas = voorzaaien onder glas/binnen, buiten = ter plekke.
+// direct: true = niet verplantbaar (penwortel of gevoelig) — meteen op de plek zaaien.
 const ZAAIMAANDEN = {
-  "tomaat": [2, 3], "paprika": [2], "peper": [2], "aubergine": [2],
-  "sla": [3, 4, 5, 6, 7, 8], "andijvie": [5, 6, 7], "witlof": [5, 6], "artisjok": [2, 3, 4],
-  "aziatische salade": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12],
-  "blauwe knoop": [4, 8], "wilgenroosje": [4, 5, 8, 9, 10], "wilgenroos": [4, 5, 8, 9, 10], "beemdkroon": [4, 5, 8, 9, 10], "jalap": [2],
-  "radijs": [3, 4, 5, 6, 7, 8], "wortel": [3, 4, 5, 6], "pastinaak": [3, 4],
-  "biet": [4, 5, 6, 7], "spinazie": [3, 4, 8], "snijbiet": [4, 5, 6],
-  "tuinboon": [11, 12, 2, 3, 4, 5], "erwt": [3, 4, 5], "boon": [4, 5, 6], "sperziebon": [4, 5, 6],
-  "mais": [5], "komkommer": [4, 5], "courgette": [5], "pompoen": [5], "meloen": [4, 5],
-  "ui": [4, 8], "sjalot": [4], "knoflook": [10, 11], "prei": [3, 4],
-  "kool": [4, 5, 6], "paksoi": [6, 7, 8], "spruit": [4, 5], "koolrabi": [4, 5, 6],
-  "selderij": [3, 4], "peterselie": [3, 4, 5, 6], "koriander": [4, 5, 6, 7, 8],
-  "dille": [4, 5, 6, 7], "basilicum": [4], "munt": [4, 5],
-  "kamille": [4, 5], "bernagie": [4, 5], "afrikaantje": [4, 5], "zonnebloem": [4, 5], "cosmos": [4, 5],
-  "venkel": [4, 5, 6], "lupine": [4, 5, 9], "dropplant": [3, 4, 5], "agastache": [3, 4, 5],
-  "koningskaars": [4, 5, 9], "verbascum": [4, 5, 9], "citroenmelisse": [3, 4, 5],
-  "physalis": [3, 4], "tomatillo": [3, 4], "schorsener": [3, 4, 5],
-  "augurk": [4, 5], "habanero": [2], "oost-indische kers": [4, 5], "oostindische kers": [4, 5]
+  "tomaat": { kas: [2, 3] }, "paprika": { kas: [2] }, "peper": { kas: [2] }, "aubergine": { kas: [2] },
+  "sla": { kas: [3, 4], buiten: [4, 5, 6, 7, 8] }, "andijvie": { buiten: [5, 6, 7] }, "witlof": { buiten: [5, 6], direct: true }, "artisjok": { kas: [2, 3], buiten: [4] },
+  "aziatische salade": { buiten: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12], direct: true },
+  "blauwe knoop": { buiten: [4, 8], direct: true }, "wilgenroosje": { buiten: [4, 5, 8, 9, 10] }, "wilgenroos": { buiten: [4, 5, 8, 9, 10] }, "beemdkroon": { buiten: [4, 5, 8, 9, 10] }, "jalap": { kas: [2] },
+  "radijs": { buiten: [3, 4, 5, 6, 7, 8], direct: true }, "wortel": { buiten: [3, 4, 5, 6], direct: true }, "pastinaak": { buiten: [3, 4], direct: true },
+  "biet": { buiten: [4, 5, 6, 7], direct: true }, "spinazie": { buiten: [3, 4, 8], direct: true }, "snijbiet": { buiten: [4, 5, 6] },
+  "tuinboon": { buiten: [11, 12, 2, 3, 4, 5], direct: true }, "erwt": { buiten: [3, 4, 5], direct: true }, "boon": { buiten: [4, 5, 6], direct: true }, "sperziebon": { buiten: [4, 5, 6], direct: true },
+  "mais": { buiten: [5], direct: true }, "komkommer": { kas: [4], buiten: [5] }, "courgette": { kas: [4], buiten: [5] }, "pompoen": { kas: [4], buiten: [5] }, "meloen": { kas: [4], buiten: [5] },
+  "ui": { buiten: [4, 8] }, "sjalot": { buiten: [4], direct: true }, "knoflook": { buiten: [10, 11], direct: true }, "prei": { kas: [3, 4] },
+  "kool": { kas: [4, 5], buiten: [5, 6] }, "paksoi": { buiten: [6, 7, 8], direct: true }, "spruit": { kas: [4, 5] }, "koolrabi": { kas: [4, 5], buiten: [5, 6] },
+  "selderij": { kas: [3, 4] }, "peterselie": { buiten: [3, 4, 5, 6], direct: true }, "koriander": { buiten: [4, 5, 6, 7, 8], direct: true },
+  "dille": { buiten: [4, 5, 6, 7], direct: true }, "basilicum": { kas: [4], buiten: [5] }, "munt": { kas: [4], buiten: [5] },
+  "kamille": { buiten: [4, 5] }, "bernagie": { buiten: [4, 5], direct: true }, "afrikaantje": { kas: [4], buiten: [5] }, "zonnebloem": { buiten: [4, 5], direct: true }, "cosmos": { kas: [4], buiten: [5] },
+  "venkel": { buiten: [4, 5, 6], direct: true }, "lupine": { buiten: [4, 5, 9], direct: true }, "dropplant": { kas: [3, 4], buiten: [5] }, "agastache": { kas: [3, 4], buiten: [5] },
+  "koningskaars": { buiten: [4, 5, 9], direct: true }, "verbascum": { buiten: [4, 5, 9], direct: true }, "citroenmelisse": { kas: [3, 4], buiten: [5] },
+  "physalis": { kas: [3, 4] }, "tomatillo": { kas: [3, 4] }, "schorsener": { buiten: [3, 4, 5], direct: true },
+  "augurk": { kas: [4], buiten: [5] }, "habanero": { kas: [2] }, "oost-indische kers": { buiten: [4, 5], direct: true }, "oostindische kers": { buiten: [4, 5], direct: true }
 };
 
+// normaaliseer: altijd { kas, buiten, direct } of null
 function zaaiMaanden(naam) {
   const n = (naam || "").toLowerCase();
-  for (const [sleutel, maanden] of Object.entries(ZAAIMAANDEN)) {
-    if (n.includes(sleutel)) return maanden;
+  for (const [sleutel, z] of Object.entries(ZAAIMAANDEN)) {
+    if (n.includes(sleutel)) {
+      if (Array.isArray(z)) return { kas: null, buiten: z, direct: false }; // oude data-shape
+      return { kas: z.kas || null, buiten: z.buiten || null, direct: !!z.direct };
+    }
   }
   return null;
+}
+
+// alle maanden waarop ergens gezaaid kan worden (kas of buiten)
+function alleZaaiMaanden(zm) {
+  if (!zm) return null;
+  return [...new Set([...(zm.kas || []), ...(zm.buiten || [])])].sort((a, b) => a - b);
 }
 
 // Zaaidiepte in cm (0 = lichtkiemer: niet of amper afdekken) en kiemtemperatuur per soort.
