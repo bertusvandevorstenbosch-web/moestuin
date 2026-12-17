@@ -1532,6 +1532,7 @@ function zaaiTekst(z) {
   if (kas) delen.push("Onder glas: " + kas);
   const buiten = reeks(zm.buiten);
   if (buiten) delen.push("Buiten: " + buiten + (zm.direct ? " \u2014 direct zaaien, niet verplanten" : ""));
+  else if (kas) delen.push("Buiten: niet \u2014 buiten zaaien komt hier te laat: voorzaaien onder glas en later uitplanten");
   return delen.length ? delen.join(" \u00b7 ") : null;
 }
 
@@ -2309,7 +2310,7 @@ document.addEventListener("change", e => {
 });
 
 // service worker registreren (offline gebruik) + automatisch herladen bij nieuwe versie
-const APP_VERSIE = "2.54";
+const APP_VERSIE = "2.55";
 if ("serviceWorker" in navigator) {
   navigator.serviceWorker.register("sw.js").catch(() => {});
   let reedsHerladen = false;

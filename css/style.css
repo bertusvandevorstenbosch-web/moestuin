@@ -23,6 +23,11 @@ body {
   -webkit-tap-highlight-color: transparent;
 }
 
+.kopsticky {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+}
 .topbar {
   background: var(--groen);
   color: #fff;
@@ -31,9 +36,6 @@ body {
   display: flex;
   align-items: baseline;
   justify-content: space-between;
-  position: sticky;
-  top: 0;
-  z-index: 10;
 }
 .topbar h1 { font-size: 1.25rem; font-weight: 700; }
 .datum { font-size: 0.8rem; opacity: 0.9; }
@@ -43,9 +45,6 @@ body {
   overflow-x: auto;
   background: var(--kaart);
   border-bottom: 1px solid var(--rand);
-  position: sticky;
-  top: 0;
-  z-index: 9;
   scrollbar-width: none;
 }
 .tabs::-webkit-scrollbar { display: none; }
