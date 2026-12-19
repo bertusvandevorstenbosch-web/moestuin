@@ -2,8 +2,8 @@
 
 const GEWASFAMILIES = {
   "nachtschade": ["tomaat", "aardappel", "paprika", "aubergine", "peper", "jalap", "physalis", "tomatillo", "habanero"],
-  "kruisbloemigen": ["kool", "broccoli", "bloemkool", "radijs", "rucola", "paksoi", "koolrabi", "spruitjes", "aziatische salade"],
-  "vlinderbloemigen": ["boon", "bone", "erwt", "erwtje", "kapucijner", "tuinboon", "snijboon", "prinsessenboon", "lupine"],
+  "kruisbloemigen": ["kool", "broccoli", "bloemkool", "radijs", "rucola", "paksoi", "koolrabi", "spruitjes", "aziatische salade", "waterkers"],
+  "vlinderbloemigen": ["boon", "bone", "bonen", "erwt", "erwtje", "kapucijner", "tuinboon", "snijboon", "prinsessenboon", "lupine"],
   "cucurbitaceae": ["komkommer", "augurk", "courgette", "pompoen", "meloen", "kalebas"],
   "composieten": ["sla", "andijvie", "witlof", "artisjok", "zonnebloem", "endive", "cosmos", "schorsener"],
   "leliefamilie": ["ui", "uitje", "knoflook", "prei", "sjalot", "bieslook"],
@@ -160,7 +160,7 @@ const WATERBEHOEFTE = {
   "radijs": 1, "basilicum": 1, "munt": 1,
   "knoflook": 4, "ui": 4, "sjalot": 4, "wortel": 4, "pastinaak": 4,
   "boon": 4, "tuinboon": 4, "erwt": 4,
-  "kamille": 4, "afrikaantje": 4, "blauwe knoop": 4, "wilgenroosje": 4, "wilgenroos": 4, "beemdkroon": 4, "cosmos": 4,
+  "kamille": 4, "afrikaantje": 4, "blauwe knoop": 4, "wilgenroosje": 4, "wilgenroos": 4, "beemdkroon": 4, "cosmos": 4, "waterkers": 1, "bonen": 4,
   "venkel": 1, "citroenmelisse": 2, "physalis": 2, "tomatillo": 2, "augurk": 1,
   "lupine": 4, "dropplant": 4, "agastache": 4, "koningskaars": 4, "verbascum": 4, "schorsener": 4,
   "oost-indische kers": 4, "oostindische kers": 4
@@ -306,7 +306,7 @@ const PLANTAFSTAND = {
   "kamille": 20, "bernagie": 30, "afrikaantje": 20,
   "lupine": 30, "dropplant": 30, "agastache": 30, "koningskaars": 40, "verbascum": 40,
   "citroenmelisse": 30, "physalis": 60, "tomatillo": 60, "schorsener": 10,
-  "augurk": 50, "habanero": 40, "oost-indische kers": 30, "oostindische kers": 30
+  "augurk": 50, "habanero": 40, "oost-indische kers": 30, "oostindische kers": 30, "waterkers": 10, "bonen": 12,
 };
 
 function plantAfstand(naam) {
@@ -325,9 +325,9 @@ const ZAAIMAANDEN = {
   "sla": { kas: [3, 4], buiten: [4, 5, 6, 7, 8] }, "andijvie": { buiten: [5, 6, 7] }, "witlof": { buiten: [5, 6], direct: true }, "artisjok": { kas: [2, 3], buiten: [4] },
   "aziatische salade": { buiten: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12], direct: true },
   "blauwe knoop": { buiten: [4, 8], direct: true }, "wilgenroosje": { buiten: [4, 5, 8, 9, 10] }, "wilgenroos": { buiten: [4, 5, 8, 9, 10] }, "beemdkroon": { buiten: [4, 5, 8, 9, 10] }, "jalap": { kas: [2] },
-  "radijs": { buiten: [3, 4, 5, 6, 7, 8], direct: true }, "wortel": { buiten: [3, 4, 5, 6], direct: true }, "pastinaak": { buiten: [3, 4], direct: true },
+  "radijs": { buiten: [3, 4, 5, 6, 7, 8], direct: true }, "wortel": { buiten: [3, 4, 5, 6], direct: true }, "pastinaak": { buiten: [3, 4], direct: true }, "waterkers": { buiten: [4, 5, 6, 7, 8], direct: true },
   "biet": { buiten: [4, 5, 6, 7], direct: true }, "spinazie": { buiten: [3, 4, 8], direct: true }, "snijbiet": { buiten: [4, 5, 6] },
-  "tuinboon": { buiten: [11, 12, 2, 3, 4, 5], direct: true }, "erwt": { buiten: [3, 4, 5], direct: true }, "boon": { buiten: [4, 5, 6], direct: true }, "sperziebon": { buiten: [4, 5, 6], direct: true },
+  "tuinboon": { buiten: [11, 12, 2, 3, 4, 5], direct: true }, "erwt": { buiten: [3, 4, 5], direct: true }, "boon": { buiten: [4, 5, 6], direct: true }, "sperziebon": { buiten: [4, 5, 6], direct: true }, "bonen": { buiten: [4, 5, 6], direct: true },
   "mais": { buiten: [5], direct: true }, "komkommer": { kas: [4], buiten: [5] }, "courgette": { kas: [4], buiten: [5] }, "pompoen": { kas: [4], buiten: [5] }, "meloen": { kas: [4], buiten: [5] },
   "ui": { buiten: [4, 8] }, "sjalot": { buiten: [4], direct: true }, "knoflook": { buiten: [10, 11], direct: true }, "prei": { kas: [3, 4] },
   "kool": { kas: [4, 5], buiten: [5, 6] }, "paksoi": { buiten: [6, 7, 8], direct: true }, "spruit": { kas: [4, 5] }, "koolrabi": { kas: [4, 5], buiten: [5, 6] },
@@ -422,7 +422,7 @@ const ZAAIINFO = {
   "augurk": { diepte: 1.5, kiem: "20–25 °C" },
   "habanero": { diepte: 0.5, kiem: "25–30 °C — kiemt traag (2–4 weken)" },
   "oost-indische kers": { diepte: 2, kiem: "15–20 °C" },
-  "oostindische kers": { diepte: 2, kiem: "15–20 °C" }
+  "oostindische kers": { diepte: 2, kiem: "15–20 °C" }, "waterkers": { diepte: 0.5, kiem: "10–15 °C" },
 };
 const ZAAIINFO_STANDAARD = { diepte: 1, kiem: "15–25 °C" };
 
@@ -441,7 +441,7 @@ const ZAADHOUDBAARHEID = {
   "peterselie": 2, "spinazie": 2, "snijbiet": 2,
   "mais": 3,
   "wortel": 4, "sla": 4, "koriander": 4, "biet": 4, "radijs": 4,
-  "kool": 4, "boon": 4, "sperziebon": 4, "erwt": 4, "venkel": 4, "dille": 4, "basilicum": 4,
+  "kool": 4, "boon": 4, "bonen": 4, "sperziebon": 4, "erwt": 4, "venkel": 4, "dille": 4, "basilicum": 4,
   "paprika": 5, "peper": 5,
   "tomaat": 6, "komkommer": 6, "augurk": 6, "courgette": 6, "pompoen": 6, "meloen": 6,
   "habanero": 5
@@ -466,11 +466,11 @@ const GROEIDUUR = {
   "knoflook": 36, "aardappel": 14,
   "artisjok": 26, "lufa": 20, "augurk": 12,
   "radijs": 4, "sla": 8, "andijvie": 11, "spinazie": 9, "snijbiet": 11, "aziatische salade": 5,
-  "blauwe knoop": 60, "wilgenroosje": 56, "wilgenroos": 56, "beemdkroon": 52, "jalap": 22, "cosmos": 14,
+  "blauwe knoop": 60, "wilgenroosje": 56, "wilgenroos": 56, "beemdkroon": 52, "jalap": 22, "cosmos": 14, "zonnebloem": 14, "waterkers": 4,
   "lupine": 52, "dropplant": 20, "agastache": 20, "koningskaars": 56, "verbascum": 56,
   "citroenmelisse": 10, "physalis": 18, "tomatillo": 18, "schorsener": 18,
   "habanero": 28, "oost-indische kers": 10, "oostindische kers": 10,
-  "wortel": 14, "biet": 12, "pastinaak": 26, "erwt": 11, "boon": 9,
+  "wortel": 14, "biet": 12, "pastinaak": 26, "erwt": 11, "boon": 9, "bonen": 9,
   "mais": 12, "courgette": 12, "komkommer": 12, "pompoen": 18, "meloen": 16,
   "venkel": 12, "koriander": 10, "dille": 8, "peterselie": 10, "basilicum": 10,
   "tomaat": 22, "paprika": 24, "peper": 24, "aubergine": 24,
