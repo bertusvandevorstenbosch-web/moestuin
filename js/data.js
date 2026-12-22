@@ -160,7 +160,7 @@ const WATERBEHOEFTE = {
   "radijs": 1, "basilicum": 1, "munt": 1,
   "knoflook": 4, "ui": 4, "sjalot": 4, "wortel": 4, "pastinaak": 4,
   "boon": 4, "tuinboon": 4, "erwt": 4,
-  "kamille": 4, "afrikaantje": 4, "blauwe knoop": 4, "wilgenroosje": 4, "wilgenroos": 4, "beemdkroon": 4, "cosmos": 4, "waterkers": 1, "bonen": 4,
+  "kamille": 4, "afrikaantje": 4, "blauwe knoop": 4, "wilgenroosje": 4, "wilgenroos": 4, "beemdkroon": 4, "cosmos": 4, "waterkers": 1, "bonen": 4, "bloemenmengeling": 2, "veldbloemen": 2,
   "venkel": 1, "citroenmelisse": 2, "physalis": 2, "tomatillo": 2, "augurk": 1,
   "lupine": 4, "dropplant": 4, "agastache": 4, "koningskaars": 4, "verbascum": 4, "schorsener": 4,
   "oost-indische kers": 4, "oostindische kers": 4
@@ -337,7 +337,7 @@ const ZAAIMAANDEN = {
   "venkel": { buiten: [4, 5, 6], direct: true }, "lupine": { buiten: [4, 5, 9], direct: true }, "dropplant": { kas: [3, 4], buiten: [5] }, "agastache": { kas: [3, 4], buiten: [5] },
   "koningskaars": { buiten: [4, 5, 9], direct: true }, "verbascum": { buiten: [4, 5, 9], direct: true }, "citroenmelisse": { kas: [3, 4], buiten: [5] },
   "physalis": { kas: [3, 4] }, "tomatillo": { kas: [3, 4] }, "schorsener": { buiten: [3, 4, 5], direct: true },
-  "augurk": { kas: [4], buiten: [5] }, "habanero": { kas: [2] }, "oost-indische kers": { buiten: [4, 5], direct: true }, "oostindische kers": { buiten: [4, 5], direct: true }
+  "augurk": { kas: [4], buiten: [5] }, "habanero": { kas: [2] }, "oost-indische kers": { buiten: [4, 5], direct: true }, "oostindische kers": { buiten: [4, 5], direct: true }, "bloemenmengeling": { buiten: [4, 5, 6], direct: true }, "veldbloemen": { buiten: [4, 5, 6], direct: true }
 };
 
 // normaaliseer: altijd { kas, buiten, direct } of null
@@ -422,7 +422,7 @@ const ZAAIINFO = {
   "augurk": { diepte: 1.5, kiem: "20–25 °C" },
   "habanero": { diepte: 0.5, kiem: "25–30 °C — kiemt traag (2–4 weken)" },
   "oost-indische kers": { diepte: 2, kiem: "15–20 °C" },
-  "oostindische kers": { diepte: 2, kiem: "15–20 °C" }, "waterkers": { diepte: 0.5, kiem: "10–15 °C" },
+  "oostindische kers": { diepte: 2, kiem: "15–20 °C" }, "waterkers": { diepte: 0.5, kiem: "10–15 °C" }, "bloemenmengeling": { diepte: 0.5, kiem: "15–20 °C — zaaien uit de hand, kiemt in 10–20 dagen" }, "veldbloemen": { diepte: 0.5, kiem: "15–20 °C — zaaien uit de hand, kiemt in 10–20 dagen" },
 };
 const ZAAIINFO_STANDAARD = { diepte: 1, kiem: "15–25 °C" };
 
@@ -466,7 +466,7 @@ const GROEIDUUR = {
   "knoflook": 36, "aardappel": 14,
   "artisjok": 26, "lufa": 20, "augurk": 12,
   "radijs": 4, "sla": 8, "andijvie": 11, "spinazie": 9, "snijbiet": 11, "aziatische salade": 5,
-  "blauwe knoop": 60, "wilgenroosje": 56, "wilgenroos": 56, "beemdkroon": 52, "jalap": 22, "cosmos": 14, "zonnebloem": 14, "waterkers": 4,
+  "blauwe knoop": 60, "wilgenroosje": 56, "wilgenroos": 56, "beemdkroon": 52, "jalap": 22, "cosmos": 14, "zonnebloem": 14, "waterkers": 4, "bloemenmengeling": 10, "veldbloemen": 10,
   "lupine": 52, "dropplant": 20, "agastache": 20, "koningskaars": 56, "verbascum": 56,
   "citroenmelisse": 10, "physalis": 18, "tomatillo": 18, "schorsener": 18,
   "habanero": 28, "oost-indische kers": 10, "oostindische kers": 10,
