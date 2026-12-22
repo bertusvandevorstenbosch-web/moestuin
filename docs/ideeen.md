@@ -92,6 +92,25 @@ generieke tabellen zijn gokken.
   vraag 2 ja (één tik), vraag 3 twijfel — informatie staat deels al in de
   ouderwetse hint. Daarom: op de lijst, niet in de app
 
+## Foto's in IndexedDB (GEBOUWD, dec 2026)
+
+*Bert, dec 2026: "Jij mag niet meer raden. Maar als ik ook tussentijds dingen
+wil loggen met foto's, dan is die 5 MB bij lange na niet genoeg." De opslag-kaart
+stond op 61% gebruikt, grotendeels foto's. Dit was de eerste mist-lijst-item die
+promoveerde naar echt bouwwerk — loggen-met-foto is een echt tuinmoment.*
+
+- **Wat er staat**: foto's leven in IndexedDB (`moestuin-fotos`, veel ruimte —
+  honderden MB's); in de data staat alleen een verwijzing (`f:...`)
+- Bij opstarten worden alle foto's in een cache geladen; bestaande data-URL's
+  migreren één keer automatisch, dubbele foto's delen één opslagplek
+- **GC**: foto's waarnaar nergens meer verwezen wordt, worden bij de volgende
+  start automatisch opgeruimd (delen van foto's via kopieer/archief blijft veilig)
+- **Back-up**: het back-upbestand bevat de foto's automatisch (verwijzingen
+  worden bij export weer ingeplakt) — import leest alles weer in en migreert
+- Opslag-kaart toont nu twee regels: gegevens (±5 MB-limiet) en foto's (apart,
+  ruim)
+- **Fallback**: oude data met inline data-URL's blijft gewoon werken
+
 ## Bekende beperkingen (bewust geaccepteerd, januari-ronde)
 
 - **Substring-matching**: de kennisbank herkent via "bevat de naam de sleutel?".
