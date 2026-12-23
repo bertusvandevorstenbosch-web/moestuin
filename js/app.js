@@ -1477,6 +1477,36 @@ function zaadStatus(z) {
   return { klasse: "groen", tekst: "houdbaar tot " + mooieDatumJaar(tht) };
 }
 
+// zaden als leesbare tekst — kopiëren of downloaden (bijv. voor een uitdraai of om te delen)
+function zadenTekst() {
+  const vol = z => (z.hoeveelheid ?? 100) > 0;
+  const regel = z => {
+    const delen = ["\uD83E\uDDF5 " + z.soort + (z.ras ? " — " + z.ras : "")];
+    delen.push((z.bron === "eigen" ? "zelf geoogst " : "gekocht ") + mooieDatumJaar(z.verpakkingsdatum));
+    const st = zaadStatus(z);
+    if (st.klasse !== "geen") delen.push(st.tekst);
+    if ((z.hoeveelheid ?? 100) < 100) delen.push("nog ±" + z.hoeveelheid + "%");
+    const zaai = zaaiTekst(z);
+    if (zaai) delen.push("zaaien: " + zaai);
+    if (z.opmerking) delen.push(z.opmerking);
+    return delen.join(" · ");
+  };
+  const nuZaai = data.zaden.filter(z => vol(z) && kanNuGezaaid(z))
+    .sort((a, b) => a.soort.localeCompare(b.soort, "nl"));
+  const rest = data.zaden.filter(z => vol(z) && !kanNuGezaaid(z))
+    .sort((a, b) => volgendeZaaiOffset(a.soort) - volgendeZaaiOffset(b.soort) || a.soort.localeCompare(b.soort, "nl"));
+  const leeg = data.zaden.filter(z => !vol(z))
+    .sort((a, b) => a.soort.localeCompare(b.soort, "nl"));
+  const blok = (titel, lijst, suffix) => !lijst.length ? "" :
+    "\n" + titel + "\n" + lijst.map(z => regel(z) + suffix(z)).join("\n") + "\n";
+  const leegTag = z => z.hoeveelheid === undefined || z.hoeveelheid === null ? "" : " (leeg)";
+  return "ZADENLIJST — gemaakt " + mooieDatumJaar(vandaagISO()) +
+    " (" + data.zaden.length + " zakjes)" + "\n" +
+    blok("KAN NU GEZAID WORDEN (" + MAANDNAMEN[new Date().getMonth()] + ")", nuZaai, () => "") +
+    blok("OVERIGE ZADEN", rest, () => "") +
+    blok("LEGE ZAKJES (archief)", leeg, leegTag);
+}
+
 function zaadFormulier(z) {
   z = z || {};
   const eigen = z.bron === "eigen";
@@ -1695,6 +1725,7 @@ views.zaadtrommel = function () {
 
   return `
     <div class="sectie-kop"><h2>Zaadtrommel</h2>
+      <button class="knop klein" data-zaden-tekst>📄 Als tekst</button>
       <button class="knop klein" data-nieuw-zaad>+ Nieuw zakje</button></div>
     ${!data.zaden.length ? leegTekst : `
       ${nuZaai.length ? `
@@ -2245,6 +2276,36 @@ document.getElementById("inhoud").addEventListener("click", e => {
     return;
   }
 
+  if (d.zadenTekst !== undefined) {
+    const tekst = zadenTekst();
+    toonInfo("Zaden als tekst", `
+      <textarea id="zaden-tekst-veld" readonly style="width:100%; height:45vh; font-family:monospace; font-size:0.78rem; white-space:pre; resize:vertical;">${escape(tekst)}</textarea>
+      <div class="modal-knoppen">
+        <button type="button" class="knop secundair" id="zaden-tekst-kopieer">📋 Kopiëren</button>
+        <button type="button" class="knop" id="zaden-tekst-download">💾 Downloaden (.txt)</button>
+      </div>`);
+    document.getElementById("zaden-tekst-kopieer").onclick = async () => {
+      try {
+        await navigator.clipboard.writeText(tekst);
+        toast("Zadenlijst gekopieerd — plakken maar");
+      } catch {
+        document.getElementById("zaden-tekst-veld").select();
+        document.execCommand("copy");
+        toast("Zadenlijst gekopieerd");
+      }
+    };
+    document.getElementById("zaden-tekst-download").onclick = () => {
+      const blob = new Blob([tekst], { type: "text/plain;charset=utf-8" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = "moestuin-zaden-" + new Date().getFullYear() + ".txt";
+      a.click();
+      URL.revokeObjectURL(a.href);
+      toast("Zadenlijst gedownload");
+    };
+    return;
+  }
+
   if (d.hittegolf !== undefined) {
     data.hittegolf = !data.hittegolf;
     for (const t of data.taken.filter(t => t.naam === "Watergeven")) {
@@ -2411,7 +2472,7 @@ document.addEventListener("change", e => {
 });
 
 // service worker registreren (offline gebruik) + automatisch herladen bij nieuwe versie
-const APP_VERSIE = "2.59";
+const APP_VERSIE = "2.60";
 if ("serviceWorker" in navigator) {
   navigator.serviceWorker.register("sw.js").catch(() => {});
   let reedsHerladen = false;
