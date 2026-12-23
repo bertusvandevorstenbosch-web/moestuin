@@ -400,3 +400,7 @@ dialog::backdrop { background: rgba(0,0,0,0.45); }
   margin-bottom: 12px;
   line-height: 1.5;
 }
+
+.foto-keuze { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 4px; }
+.foto-keuze label { border: none; border-radius: 8px; padding: 6px 10px; font-size: 0.8rem; font-weight: 600; cursor: pointer; background: var(--groen-licht); color: var(--groen); }
+.foto-keuze input { display: none; }

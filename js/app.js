@@ -47,6 +47,107 @@ function leesAfbeelding(bestand, maxZijde = 600) {
   });
 }
 
+// eerste gekozen bestand: camera-opname wint, anders galerij-keuze
+function gekozenFoto(...ids) {
+  for (const id of ids) {
+    const el = document.getElementById(id);
+    if (el && el.files && el.files[0]) return el.files[0];
+  }
+  return null;
+}
+
+// ---------- Foto's: IndexedDB ----------
+// Foto's leven in IndexedDB (veel ruimte, geen 5 MB-limiet); in de data staat
+// alleen een verwijzing ("f:..."). Bij opstarten worden ze in de cache geladen.
+let fotoCache = {};
+
+function openFotoDb() {
+  return new Promise((oplossing, afwijzing) => {
+    if (!window.indexedDB) return afwijzing(new Error("geen IndexedDB"));
+    const verzoek = indexedDB.open("moestuin-fotos", 1);
+    verzoek.onupgradeneeded = () => verzoek.result.createObjectStore("fotos");
+    verzoek.onsuccess = () => oplossing(verzoek.result);
+    verzoek.onerror = () => afwijzing(verzoek.error);
+  });
+}
+
+function fotoActie(modus, sleutel, waarde) {
+  return openFotoDb().then(db => new Promise((oplossing, afwijzing) => {
+    const store = db.transaction("fotos", modus).objectStore("fotos");
+    let r;
+    if (modus === "readonly") r = store.get(sleutel);
+    else if (waarde === undefined) r = store.delete(sleutel);
+    else r = store.put(waarde, sleutel);
+    r.onsuccess = () => oplossing(r.result);
+    r.onerror = () => afwijzing(r.error);
+  }));
+}
+
+async function slaFotoOp(dataUrl) {
+  if (!dataUrl) return null;
+  const sleutel = "f:" + uid();
+  fotoCache[sleutel] = dataUrl;
+  try { await fotoActie("readwrite", sleutel, dataUrl); } catch {}
+  return sleutel;
+}
+
+function fotoWeergave(ref) {
+  if (!ref) return null;
+  if (ref.startsWith("data:image")) return ref; // oude data of inline back-up
+  return fotoCache[ref] || null;
+}
+
+async function laadFotos() {
+  try {
+    const db = await openFotoDb();
+    await new Promise((oplossing, afwijzing) => {
+      const r = db.transaction("fotos", "readonly").objectStore("fotos").openCursor();
+      r.onsuccess = () => {
+        const c = r.result;
+        if (c) { fotoCache[c.key] = c.value; c.continue(); } else oplossing();
+      };
+      r.onerror = () => afwijzing(r.error);
+    });
+  } catch {}
+}
+
+// bestaande data-URL's verhuizen naar IndexedDB + foto's zonder verwijzing opruimen
+async function migreerFotos() {
+  const urlNaarSleutel = {};
+  const verwerk = async v => {
+    if (typeof v !== "string" || !v.startsWith("data:image")) return v;
+    if (!urlNaarSleutel[v]) urlNaarSleutel[v] = await slaFotoOp(v);
+    return urlNaarSleutel[v];
+  };
+  for (const g of data.gewassen) {
+    g.fotoVoor = await verwerk(g.fotoVoor);
+    g.fotoAchter = await verwerk(g.fotoAchter);
+  }
+  for (const l of data.logboek) l.foto = await verwerk(l.foto);
+  for (const z of data.zaden) z.foto = await verwerk(z.foto);
+  const gebruikt = new Set();
+  data.gewassen.forEach(g => { if (g.fotoVoor) gebruikt.add(g.fotoVoor); if (g.fotoAchter) gebruikt.add(g.fotoAchter); });
+  data.logboek.forEach(l => { if (l.foto) gebruikt.add(l.foto); });
+  data.zaden.forEach(z => { if (z.foto) gebruikt.add(z.foto); });
+  for (const k of Object.keys(fotoCache)) {
+    if (!gebruikt.has(k)) {
+      delete fotoCache[k];
+      try { await fotoActie("readwrite", k, undefined); } catch {}
+    }
+  }
+  bewaar();
+}
+
+// back-up: verwijzingen terug vervangen door de echte foto's, zodat het bestand alles bevat
+function dataMetInlineFotos() {
+  const kopie = JSON.parse(JSON.stringify(data));
+  const inline = v => (typeof v === "string" && v.startsWith("f:") && fotoCache[v]) ? fotoCache[v] : v;
+  kopie.gewassen.forEach(g => { g.fotoVoor = inline(g.fotoVoor); g.fotoAchter = inline(g.fotoAchter); });
+  kopie.logboek.forEach(l => { l.foto = inline(l.foto); });
+  kopie.zaden.forEach(z => { z.foto = inline(z.foto); });
+  return kopie;
+}
+
 function uid() {
   return Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
 }
@@ -463,7 +564,7 @@ function trayRegel(g) {
 }
 
 function fotoRij(g) {
-  const fotos = [["voor", g.fotoVoor], ["achter", g.fotoAchter]].filter(f => f[1]);
+  const fotos = [["voor", fotoWeergave(g.fotoVoor)], ["achter", fotoWeergave(g.fotoAchter)]].filter(f => f[1]);
   if (!fotos.length) return "";
   return `<div class="foto-rij">${fotos.map(([label, src]) =>
     `<figure class="foto-thumb" data-foto="${g.id}|${label}"><img src="${src}" alt="zadenzakje ${label}"><figcaption>${label}</figcaption></figure>`
@@ -1017,7 +1118,7 @@ function gewasFormulier(gewas) {
       || (b.verpakkingsdatum || "").localeCompare(a.verpakkingsdatum || ""));
   const trommelKeuze = gewas.id || !trommel.length ? "" : `
     <label class="veld">🫙 Uit de zaadtrommel (vult automatisch in)<select name="trommelKeuze"
-      onchange="const z = data.zaden.find(x => x.id === this.value); if (z) { document.getElementById('gewas-naam').value = z.soort; document.getElementById('gewas-ras').value = z.ras || ''; const tt = document.getElementById('tomaat-type'); if (tt && z.type) tt.value = z.type; const kt = document.getElementById('knoflook-type'); if (kt && z.type) kt.value = z.type; typeVeldenZichtbaar('gewas-naam'); const img = document.getElementById('trommel-foto-preview'); if (img) { img.src = z.foto || ''; img.style.display = z.foto ? 'block' : 'none'; } } const g = document.getElementById('gewas-zaad-gebruik'); if (g) g.style.display = this.value ? '' : 'none';">
+      onchange="const z = data.zaden.find(x => x.id === this.value); if (z) { document.getElementById('gewas-naam').value = z.soort; document.getElementById('gewas-ras').value = z.ras || ''; const tt = document.getElementById('tomaat-type'); if (tt && z.type) tt.value = z.type; const kt = document.getElementById('knoflook-type'); if (kt && z.type) kt.value = z.type; typeVeldenZichtbaar('gewas-naam'); const img = document.getElementById('trommel-foto-preview'); if (img) { img.src = fotoWeergave(z.foto) || ''; img.style.display = fotoWeergave(z.foto) ? 'block' : 'none'; } } const g = document.getElementById('gewas-zaad-gebruik'); if (g) g.style.display = this.value ? '' : 'none';">
       <option value="">— zelf intypen —</option>
       ${trommel.map(z => `<option value="${z.id}">${escape(z.soort)}${z.ras ? " (" + escape(z.ras) + ")" : ""} · nog ±${z.hoeveelheid ?? 100}%</option>`).join("")}
     </select></label>
@@ -1073,13 +1174,13 @@ function gewasFormulier(gewas) {
     <label class="veld">Reden van mislukking (optioneel)<input name="reden" value="${escape(gewas.reden || "")}" placeholder="bijv. te laat gezaaid, vergeten water geven, slakken"></label>
     <label class="veld">Opmerking<textarea name="opmerking">${escape(gewas.opmerking || "")}</textarea></label>
     <label class="veld">Foto zadenzakje — voorkant
-      ${gewas.fotoVoor ? `<img src="${gewas.fotoVoor}" class="form-foto" alt="voorkant zadenzakje">` : ""}
-      <input type="file" accept="image/*" id="foto-voor-bestand">
+      ${fotoWeergave(gewas.fotoVoor) ? `<img src="${fotoWeergave(gewas.fotoVoor)}" class="form-foto" alt="voorkant zadenzakje">` : ""}
+      <span class="foto-keuze"><label>📷 Foto maken<input type="file" accept="image/*" capture="environment" id="foto-voor-camera" onchange="document.getElementById('foto-voor-bestand').value=''"></label><label>🖼️ Galerij<input type="file" accept="image/*" id="foto-voor-bestand" onchange="document.getElementById('foto-voor-camera').value=''"></label></span>
       ${gewas.fotoVoor ? `<span class="verwijder-check"><input type="checkbox" name="verwijderFotoVoor" style="width:auto"> huidige foto verwijderen</span>` : ""}
     </label>
     <label class="veld">Foto zadenzakje — achterkant
-      ${gewas.fotoAchter ? `<img src="${gewas.fotoAchter}" class="form-foto" alt="achterkant zadenzakje">` : ""}
-      <input type="file" accept="image/*" id="foto-achter-bestand">
+      ${fotoWeergave(gewas.fotoAchter) ? `<img src="${fotoWeergave(gewas.fotoAchter)}" class="form-foto" alt="achterkant zadenzakje">` : ""}
+      <span class="foto-keuze"><label>📷 Foto maken<input type="file" accept="image/*" capture="environment" id="foto-achter-camera" onchange="document.getElementById('foto-achter-bestand').value=''"></label><label>🖼️ Galerij<input type="file" accept="image/*" id="foto-achter-bestand" onchange="document.getElementById('foto-achter-camera').value=''"></label></span>
       ${gewas.fotoAchter ? `<span class="verwijder-check"><input type="checkbox" name="verwijderFotoAchter" style="width:auto"> huidige foto verwijderen</span>` : ""}
     </label>
     ${gewas.id ? "" : `<label class="veld verwijder-check" style="font-weight:600;">
@@ -1152,7 +1253,7 @@ views.logboek = function () {
       <div class="log-item">
         <div class="datum-klein">${mooieDatum(l.datum)}${gewas ? " · " + escape(gewas.naam) : ""}</div>
         <span class="type">${escape(l.type)}</span>${escape(l.tekst)}
-        ${l.foto ? `<figure class="foto-thumb" data-foto="log|${l.id}" style="margin-top:8px;"><img src="${l.foto}" alt="logboekfoto"></figure>` : ""}
+        ${fotoWeergave(l.foto) ? `<figure class="foto-thumb" data-foto="log|${l.id}" style="margin-top:8px;"><img src="${fotoWeergave(l.foto)}" alt="logboekfoto"></figure>` : ""}
         <div style="text-align:right"><button class="knop klein gevaar" data-verwijder-log="${l.id}">×</button></div>
       </div>`;
   }).join("");
@@ -1175,8 +1276,8 @@ function logFormulier(log) {
     </div>
     <label class="veld">Notitie<textarea name="tekst" required>${escape(log.tekst || "")}</textarea></label>
     <label class="veld">Foto (optioneel)
-      ${log.foto ? `<img src="${log.foto}" class="form-foto" alt="logboekfoto">` : ""}
-      <input type="file" accept="image/*" id="log-foto-bestand">
+      ${fotoWeergave(log.foto) ? `<img src="${fotoWeergave(log.foto)}" class="form-foto" alt="logboekfoto">` : ""}
+      <span class="foto-keuze"><label>📷 Foto maken<input type="file" accept="image/*" capture="environment" id="log-foto-camera" onchange="document.getElementById('log-foto-bestand').value=''"></label><label>🖼️ Galerij<input type="file" accept="image/*" id="log-foto-bestand" onchange="document.getElementById('log-foto-camera').value=''"></label></span>
       ${log.foto ? `<span class="verwijder-check"><input type="checkbox" name="verwijderFoto" style="width:auto"> huidige foto verwijderen</span>` : ""}
     </label>`;
 }
@@ -1412,8 +1513,8 @@ function zaadFormulier(z) {
     <label class="veld">${eigen ? "Oogstdatum" : "Verpakkingsdatum"}<input type="date" name="verpakkingsdatum" required value="${escape(z.verpakkingsdatum || vandaagISO())}"></label>
     <label class="veld">Inhoud van zakje (%)<input type="number" name="hoeveelheid" min="0" max="100" value="${z.hoeveelheid ?? 100}"></label>
     <label class="veld">Foto van zakje (optioneel)
-      ${z.foto ? `<img src="${z.foto}" class="form-foto" alt="zakje ${escape(z.soort || "")}">` : ""}
-      <input type="file" accept="image/*" id="zaad-foto-bestand">
+      ${fotoWeergave(z.foto) ? `<img src="${fotoWeergave(z.foto)}" class="form-foto" alt="zakje ${escape(z.soort || "")}">` : ""}
+      <span class="foto-keuze"><label>📷 Foto maken<input type="file" accept="image/*" capture="environment" id="zaad-foto-camera" onchange="document.getElementById('zaad-foto-bestand').value=''"></label><label>🖼️ Galerij<input type="file" accept="image/*" id="zaad-foto-bestand" onchange="document.getElementById('zaad-foto-camera').value=''"></label></span>
       ${z.foto ? `<span class="verwijder-check"><input type="checkbox" name="verwijderFoto" style="width:auto"> huidige foto verwijderen</span>` : ""}
     </label>
     ${fotobronnen.length ? `<label class="veld">Of neem de zakjefoto over van<select name="fotoVan">
@@ -1492,7 +1593,7 @@ function zaadDetailHtml(z) {
   const rij = (label, waarde) => `<p><strong>${label}:</strong> ${waarde}</p>`;
   return `
     <div style="font-size:0.9rem; line-height:1.6;">
-      ${z.foto ? `<img src="${z.foto}" style="max-width:100%; border-radius:8px; margin-bottom:10px;" alt="zakje ${escape(z.soort)}">` : ""}
+      ${fotoWeergave(z.foto) ? `<img src="${fotoWeergave(z.foto)}" style="max-width:100%; border-radius:8px; margin-bottom:10px;" alt="zakje ${escape(z.soort)}">` : ""}
       ${rij("Gezin", familie.charAt(0).toUpperCase() + familie.slice(1))}
       ${z.ras ? rij("Ras", escape(z.ras)) : ""}
       ${z.type ? rij("Type", { stam: "Stamtomaat 🍅", struik: "Struiktomaat 🍅", hardneck: "Hardneck-knoflook 🧄", softneck: "Softneck-knoflook 🧄" }[z.type] || z.type) : ""}
@@ -1565,7 +1666,7 @@ views.zaadtrommel = function () {
             <div class="sub">${z.bron === "eigen" ? "geoogst" : "verpakt"} ${mooieDatumJaar(z.verpakkingsdatum)}${(z.hoeveelheid ?? 100) < 100 ? " · nog ±" + z.hoeveelheid + "% over" : ""}${z.opmerking ? " · " + escape(z.opmerking) : ""}</div>
             <span class="badge ${s.klasse}" style="margin-top:4px;">${escape(s.tekst)}</span>
             <div class="sub" style="margin-top:4px;">${zaai ? "🌱 zaaien: " + escape(zaai) : "<span style='color:var(--grijs)'>zaaitijd nog niet in de kennisbank</span>"}</div>
-            ${z.foto ? `<div class="foto-rij"><figure class="foto-thumb" data-foto="zaad|${z.id}|zakje"><img src="${z.foto}" alt="zakje ${escape(z.soort)}"><figcaption>zakje</figcaption></figure></div>` : ""}
+            ${fotoWeergave(z.foto) ? `<div class="foto-rij"><figure class="foto-thumb" data-foto="zaad|${z.id}|zakje"><img src="${fotoWeergave(z.foto)}" alt="zakje ${escape(z.soort)}"><figcaption>zakje</figcaption></figure></div>` : ""}
           </div>
           <div class="acties">
             <button class="knop klein" data-kopieer-zaad="${z.id}">+ Zakje</button>
@@ -1729,14 +1830,11 @@ views.meer = function () {
 
 // opslagverbruik: JSON-grootte van de data, foto's apart geteld (localStorage-limiet is ±5 MB)
 function opslagInfo() {
-  const json = JSON.stringify(data);
+  // gegevens staan in localStorage (±5 MB); foto's in IndexedDB (honderden MB's)
   let fotos = 0;
-  const tel = v => { if (typeof v === "string" && v.startsWith("data:image")) fotos += v.length; };
-  data.gewassen.forEach(g => { tel(g.fotoVoor); tel(g.fotoAchter); });
-  data.logboek.forEach(l => tel(l.foto));
-  data.zaden.forEach(z => tel(z.foto));
-  const totaal = json.length;
-  return { tekst: totaal - fotos, fotos, totaal, limiet: 5 * 1024 * 1024 };
+  Object.values(fotoCache).forEach(v => { fotos += v.length; });
+  const tekst = JSON.stringify(data).length;
+  return { tekst, fotos, limiet: 5 * 1024 * 1024 };
 }
 
 function fmtKb(bytes) {
@@ -1746,18 +1844,20 @@ function fmtKb(bytes) {
 
 function opslagKaart() {
   const o = opslagInfo();
-  const pct = Math.min(100, Math.round(o.totaal / o.limiet * 100));
+  const pct = Math.min(100, Math.round(o.tekst / o.limiet * 100));
   const kleur = pct > 85 ? "var(--rood)" : pct > 60 ? "var(--oranje)" : "var(--groen)";
   return `
     <div class="kaart">
       <h2>💾 Opslag</h2>
       <p style="font-size:0.85rem; color:var(--grijs); margin-bottom:8px;">
-        Tekst en foto's samen: <strong>${fmtKb(o.totaal)}</strong> van de ±5 MB die een app mag gebruiken
-        (${fmtKb(o.tekst)} gegevens + ${fmtKb(o.fotos)} foto's).</p>
+        Gegevens: <strong>${fmtKb(o.tekst)}</strong> van de ±5 MB lokale opslag.</p>
       <div style="background:var(--achtergrond); border-radius:6px; height:10px; overflow:hidden; margin-bottom:6px;">
         <div style="background:${kleur}; width:${pct}%; height:100%;"></div>
       </div>
-      <p style="font-size:0.78rem; color:var(--grijs);">${pct}% gebruikt${pct > 85 ? " — maak een back-up en overweeg foto's te verwijderen" : ""}</p>
+      <p style="font-size:0.78rem; color:var(--grijs); margin-bottom:8px;">${pct}% gebruikt${pct > 85 ? " — maak een back-up" : ""}</p>
+      <p style="font-size:0.85rem; color:var(--grijs);">
+        Foto's: <strong>${fmtKb(o.fotos)}</strong> in aparte foto-opslag — daar past honderden MB's,
+        dus log gerust alles met foto's erbij. Back-upbestanden bevatten de foto's automatisch.</p>
     </div>`;
 }
 
@@ -1911,8 +2011,8 @@ document.getElementById("inhoud").addEventListener("click", e => {
 
   if (d.nieuwGewas !== undefined) {
     return openModal("Nieuw gewas", gewasFormulier(), async w => {
-      const fotoVoor = await leesAfbeelding(document.getElementById("foto-voor-bestand").files[0]);
-      const fotoAchter = await leesAfbeelding(document.getElementById("foto-achter-bestand").files[0]);
+      const fotoVoor = await slaFotoOp(await leesAfbeelding(gekozenFoto("foto-voor-bestand", "foto-voor-camera")));
+      const fotoAchter = await slaFotoOp(await leesAfbeelding(gekozenFoto("foto-achter-bestand", "foto-achter-camera")));
       const pakje = w.trommelKeuze ? data.zaden.find(x => x.id === w.trommelKeuze) : null;
       const nieuwGewas = {
         id: uid(), naam: w.naam, ras: w.ras || (pakje ? pakje.ras : "") || "", perkId: w.perkId || null,
@@ -1942,8 +2042,8 @@ document.getElementById("inhoud").addEventListener("click", e => {
   if (d.bewerkGewas) {
     const g = data.gewassen.find(x => x.id === d.bewerkGewas);
     return openModal("Gewas bewerken", gewasFormulier(g), async w => {
-      const fotoVoor = await leesAfbeelding(document.getElementById("foto-voor-bestand").files[0]);
-      const fotoAchter = await leesAfbeelding(document.getElementById("foto-achter-bestand").files[0]);
+      const fotoVoor = await slaFotoOp(await leesAfbeelding(gekozenFoto("foto-voor-bestand", "foto-voor-camera")));
+      const fotoAchter = await slaFotoOp(await leesAfbeelding(gekozenFoto("foto-achter-bestand", "foto-achter-camera")));
       const kwamUitTray = inTrayFase(g) && !!w.uitplantDatum;
       const oudeStatus = g.status;
       const oudPerk = g.perkId;
@@ -2051,7 +2151,7 @@ document.getElementById("inhoud").addEventListener("click", e => {
   if (d.nieuwLog !== undefined || d.logGewas) {
     const voorGewas = d.logGewas || "";
     return openModal("Nieuwe notitie", logFormulier({ cropId: voorGewas }), async w => {
-      const foto = await leesAfbeelding(document.getElementById("log-foto-bestand").files[0]);
+      const foto = await slaFotoOp(await leesAfbeelding(gekozenFoto("log-foto-bestand", "log-foto-camera")));
       data.logboek.push({
         id: uid(), cropId: w.cropId || null, datum: w.datum,
         type: w.type, tekst: w.tekst, foto: foto || null
@@ -2165,7 +2265,7 @@ document.getElementById("inhoud").addEventListener("click", e => {
   if (d.nieuwZaad !== undefined) {
     return openModal("Nieuw zakje zaad", zaadFormulier(), async w => {
       const fotoVan = data.zaden.find(x => x.id === w.fotoVan);
-      const foto = fotoVan ? fotoVan.foto : await leesAfbeelding(document.getElementById("zaad-foto-bestand").files[0]);
+      const foto = fotoVan ? fotoVan.foto : await slaFotoOp(await leesAfbeelding(gekozenFoto("zaad-foto-bestand", "zaad-foto-camera")));
       data.zaden.push({
         id: uid(), soort: w.soort, ras: w.ras, bron: w.bron === "eigen" ? "eigen" : "gekocht",
         verpakkingsdatum: w.verpakkingsdatum, type: w.tomaatType || w.knoflookType || null,
@@ -2182,7 +2282,7 @@ document.getElementById("inhoud").addEventListener("click", e => {
     const z = data.zaden.find(x => x.id === d.bewerkZaad);
     return openModal("Zakje bewerken", zaadFormulier(z), async w => {
       const fotoVan = data.zaden.find(x => x.id === w.fotoVan);
-      const foto = fotoVan ? fotoVan.foto : await leesAfbeelding(document.getElementById("zaad-foto-bestand").files[0]);
+      const foto = fotoVan ? fotoVan.foto : await slaFotoOp(await leesAfbeelding(gekozenFoto("zaad-foto-bestand", "zaad-foto-camera")));
       Object.assign(z, {
         soort: w.soort, ras: w.ras, bron: w.bron === "eigen" ? "eigen" : "gekocht",
         verpakkingsdatum: w.verpakkingsdatum, type: w.tomaatType || w.knoflookType || null,
@@ -2220,7 +2320,7 @@ document.getElementById("inhoud").addEventListener("click", e => {
       soort: z.soort, ras: z.ras, bron: z.bron, foto: z.foto, hoeveelheid: 100, verpakkingsdatum: vandaagISO(), type: z.type
     }), async w => {
       const fotoVan = data.zaden.find(x => x.id === w.fotoVan);
-      const geupload = fotoVan ? null : await leesAfbeelding(document.getElementById("zaad-foto-bestand").files[0]);
+      const geupload = fotoVan ? null : await slaFotoOp(await leesAfbeelding(gekozenFoto("zaad-foto-bestand", "zaad-foto-camera")));
       const foto = w.verwijderFoto ? null : (fotoVan ? fotoVan.foto : (geupload || z.foto || null));
       data.zaden.push({
         id: uid(), soort: w.soort, ras: w.ras, bron: w.bron === "eigen" ? "eigen" : "gekocht",
@@ -2246,7 +2346,7 @@ document.getElementById("inhoud").addEventListener("click", e => {
   }
 
   if (d.export !== undefined) {
-    const blob = new Blob([JSON.stringify(data, null, 2)], { type: "application/json" });
+    const blob = new Blob([JSON.stringify(dataMetInlineFotos(), null, 2)], { type: "application/json" });
     const a = document.createElement("a");
     a.href = URL.createObjectURL(blob);
     a.download = "cruquius-crafts-backup-" + vandaagISO() + ".json";
@@ -2296,12 +2396,13 @@ document.addEventListener("change", e => {
   const bestand = e.target.files[0];
   if (!bestand) return;
   const lezer = new FileReader();
-  lezer.onload = () => {
+  lezer.onload = async () => {
     try {
       const nieuw = JSON.parse(lezer.result);
       if (!Array.isArray(nieuw.perken) || !Array.isArray(nieuw.gewassen)) throw new Error("onjuist formaat");
       data = Object.assign(legeData(), nieuw);
-      bewaar(); render(); toast("Back-up teruggezet");
+      await migreerFotos();
+      render(); toast("Back-up teruggezet");
     } catch {
       toast("Ongeldig back-upbestand");
     }
@@ -2310,7 +2411,7 @@ document.addEventListener("change", e => {
 });
 
 // service worker registreren (offline gebruik) + automatisch herladen bij nieuwe versie
-const APP_VERSIE = "2.57";
+const APP_VERSIE = "2.59";
 if ("serviceWorker" in navigator) {
   navigator.serviceWorker.register("sw.js").catch(() => {});
   let reedsHerladen = false;
@@ -2321,4 +2422,8 @@ if ("serviceWorker" in navigator) {
   });
 }
 
-render();
+(async () => {
+  await laadFotos();
+  await migreerFotos();
+  render();
+})();
