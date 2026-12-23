@@ -111,6 +111,32 @@ promoveerde naar echt bouwwerk — loggen-met-foto is een echt tuinmoment.*
   ruim)
 - **Fallback**: oude data met inline data-URL's blijft gewoon werken
 
+## Zakjes scannen (hoekdetectie) — op de mist-lijst
+
+*Bert, dec 2026: "ik mis de optie scannen, dan zoekt ie de hoeken en plaatst die
+de foto precies in het scherm" — met een screenshot van de document-scan-modus
+van zijn camera-app. Zoën scan geeft een strak, rechthoekig zakje in plaats van
+een scheve foto.*
+
+- **Toelatings-test**: (1) staakt het een tuinmoment? Nee — een scheve foto
+  van een zakje is nog steeds leesbaar. (2) < 10 sec? Ja. (3) kan het niet met
+  wat er al is? **Ja, het kan**: de camera-app van de telefoon heeft de
+  scan-modus al (Bert's screenshot bewijst het) — foto scannen in de
+  camera-app, dan 🖼️ Galerij in de moestuin-app. Of de scan-modus zit
+  zelfs in de camera die 📷 Foto maken opent (Samsung/Google hebben
+  document-modus in de camera of Foto's)
+- **Waarom niet in de app**: de browser heeft geen web-API voor de scan-modus
+  van de camera. Zelf bouwen = live camerabeeld (getUserMedia) + randherkenning
+  (Sobel/Hough) + perspectief-correctie + touch-UI om de hoeken te verslepen:
+  honderden regels wiskundige code voor één knop. Met een library (OpenCV.js)
+  praat je over 8+ MB — de hele app is nu 553 kB
+- **Wanneer alsnog bouwen**: als het testjaar leert dat scheve zakjes-foto's
+  echt storen (Anita's foto's als toets), dan eerst een simpele versie:
+  bijsnijden na het kiezen (vier hoeken verslepen), nog zonder automatische
+  hoekdetectie. Automatische detectie blijft v3-materiaal
+- **Les**: 📷 Foto maken + 🖼️ Galerij (PR #83) dekken de vraag voor
+  90%; het laatste stukje glans is het niet waard om de app te laten opzwellen
+
 ## Bekende beperkingen (bewust geaccepteerd, januari-ronde)
 
 - **Substring-matching**: de kennisbank herkent via "bevat de naam de sleutel?".
