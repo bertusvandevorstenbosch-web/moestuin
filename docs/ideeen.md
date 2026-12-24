@@ -111,6 +111,23 @@ promoveerde naar echt bouwwerk — loggen-met-foto is een echt tuinmoment.*
   ruim)
 - **Fallback**: oude data met inline data-URL's blijft gewoon werken
 
+## Doel bij het zaaien (blad / zaad) — op de mist-lijst
+
+*Bert, dec 2026, bij de tuinkers-zaadteelt: "misschien doel plaatsen bij het
+zaaien 🤔 — maar aan de andere kant, hoe vaak zaai je met 2 doelen?"*
+
+- **Zijn eigen toelatings-test antwoordt 'm**: vraag 3 — het kan met wat er al
+  is. Het opmerking-veld bij het gewas ("zaadteelt") en het logboek vangen het
+  moment; de zaadteelt-hint staat al bij het zakje (tuinkers: bruine peulen
+  ±12 weken na buiten-zaaien)
+- Een doel-veld **zonder gekoppeld gedrag** is administratie voor de database,
+  niet voor de tuin — en mét gedrag (andere groeiduur per doel) moet elk soort
+  dubbele waarden krijgen. En: hetzelfde zakje is de ene keer blad, de andere
+  keer zaad — het doel wisselt per teelt, niet per zakje
+- **Wanneer herbeoordelen**: als het testjaar laat zien dat teelten met een
+  afwijkend doel (zaadteelt, blad-loof) vaak voorkomen — dan pas, en dan met
+  gedrag gekoppeld aan de verwachte oogstdatum
+
 ## Zakjes scannen (hoekdetectie) — op de mist-lijst
 
 *Bert, dec 2026: "ik mis de optie scannen, dan zoekt ie de hoeken en plaatst die
