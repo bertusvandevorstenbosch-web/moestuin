@@ -2,7 +2,7 @@
 
 const GEWASFAMILIES = {
   "nachtschade": ["tomaat", "aardappel", "paprika", "aubergine", "peper", "jalap", "physalis", "tomatillo", "habanero"],
-  "kruisbloemigen": ["kool", "broccoli", "bloemkool", "radijs", "rucola", "paksoi", "koolrabi", "spruitjes", "aziatische salade", "waterkers"],
+  "kruisbloemigen": ["kool", "broccoli", "bloemkool", "radijs", "rucola", "paksoi", "koolrabi", "spruitjes", "aziatische salade", "waterkers", "tuinkers"],
   "vlinderbloemigen": ["boon", "bone", "bonen", "erwt", "erwtje", "kapucijner", "tuinboon", "snijboon", "prinsessenboon", "lupine"],
   "cucurbitaceae": ["komkommer", "augurk", "courgette", "pompoen", "meloen", "kalebas"],
   "valeriaanfamilie": ["veldsla"],
@@ -35,7 +35,7 @@ const ZAAISCHEMA = {
   1:  { zaai: [], plant: ["stokuien (onder glas)"], oogst: ["winterpostelein", "andijvie (dekfol)"] },
   2:  { zaai: ["pepers", "paprika's", "aubergines (binnen)", "tomaten (binnen, late maand)"], plant: [], oogst: ["wintergroenten", "peterselie"] },
   3:  { zaai: ["erwten", "wortels", "radijs", "spinazie", "sla (onder glas)", "stokbonen (onder glas)"], plant: ["aardappelen (vroeg)", "uitjes", "sjalotten"], oogst: ["spruitjes", "winterkool", "prei"] },
-  4:  { zaai: ["wortels", "radijs", "sla", "bieten", "erwten", "koolsoorten", "snijbiet", "courgettes (onder glas, late maand)"], plant: ["aardappelen", "uienzetten"], oogst: ["radijs", "spinazie", "lente-uitjes"] },
+  4:  { zaai: ["wortels", "radijs", "sla", "bieten", "erwten", "koolsoorten", "snijbiet", "tuinkers (of binnen op katoen)", "courgettes (onder glas, late maand)"], plant: ["aardappelen", "uienzetten"], oogst: ["radijs", "spinazie", "lente-uitjes"] },
   5:  { zaai: ["bonen", "maïs", "komkommers (buiten, late maand)", "courgettes", "sla (om de paar weken)"], plant: ["tomaten (buiten, na ijsheiligen)", "paprika", "komkommer"], oogst: ["radijs", "sla", "vroege aardappelen (late maand)"] },
   6:  { zaai: ["bonen", "sla", "wortels (late maand)", "radijs", "andijvie"], plant: ["pompoenen", "koolsoorten", "prei"], oogst: ["sla", "radijs", "eerste courgettes", "doperwten"] },
   7:  { zaai: ["sla (zomersla)", "andijvie", "spinazie (late maand)", "radijs", "herfstbieten"], plant: ["herfstprei"], oogst: ["tomaten", "courgettes", "bonen", "komkommers", "aardappelen"] },
@@ -159,7 +159,7 @@ const WATERBEHOEFTE = {
   "veldsla": 4, "sla": 1, "andijvie": 1, "spinazie": 1, "aziatische salade": 1, "paksoi": 1, "kool": 1,
   "komkommer": 1, "courgette": 1, "meloen": 1, "pompoen": 1, "selderij": 1,
   "radijs": 1, "basilicum": 1, "munt": 1,
-  "knoflook": 4, "ui": 4, "sjalot": 4, "wortel": 4, "pastinaak": 4,
+  "tuinkers": 1, "knoflook": 4, "ui": 4, "sjalot": 4, "wortel": 4, "pastinaak": 4,
   "boon": 4, "tuinboon": 4, "erwt": 4,
   "kamille": 4, "afrikaantje": 4, "blauwe knoop": 4, "wilgenroosje": 4, "wilgenroos": 4, "beemdkroon": 4, "cosmos": 4, "waterkers": 1, "bonen": 4, "bloemenmengeling": 2, "veldbloemen": 2,
   "venkel": 1, "citroenmelisse": 2, "physalis": 2, "tomatillo": 2, "augurk": 1,
@@ -299,7 +299,7 @@ const PLANTAFSTAND = {
   "komkommer": 50, "courgette": 90, "pompoen": 120, "meloen": 60,
   "veldsla": 10, "sla": 25, "andijvie": 30, "witlof": 30, "artisjok": 90, "aziatische salade": 5,
   "blauwe knoop": 30, "wilgenroosje": 30, "wilgenroos": 30, "beemdkroon": 35, "jalap": 40, "cosmos": 30,
-  "ui": 10, "knoflook": 10, "prei": 15, "sjalot": 10,
+  "tuinkers": 5, "ui": 10, "knoflook": 10, "prei": 15, "sjalot": 10,
   "wortel": 5, "pastinaak": 10, "venkel": 25,
   "biet": 10, "spinazie": 12, "snijbiet": 30,
   "aardappel": 35, "aardbei": 30, "mais": 35,
@@ -330,7 +330,7 @@ const ZAAIMAANDEN = {
   "biet": { buiten: [4, 5, 6, 7], direct: true }, "spinazie": { buiten: [3, 4, 8], direct: true }, "snijbiet": { buiten: [4, 5, 6] },
   "tuinboon": { buiten: [11, 12, 2, 3, 4, 5], direct: true }, "erwt": { buiten: [3, 4, 5], direct: true }, "boon": { buiten: [4, 5, 6], direct: true }, "sperziebon": { buiten: [4, 5, 6], direct: true }, "bonen": { buiten: [4, 5, 6], direct: true },
   "mais": { buiten: [5], direct: true }, "komkommer": { kas: [4], buiten: [5] }, "courgette": { kas: [4], buiten: [5] }, "pompoen": { kas: [4], buiten: [5] }, "meloen": { kas: [4], buiten: [5] },
-  "ui": { buiten: [4, 8] }, "sjalot": { buiten: [4], direct: true }, "knoflook": { buiten: [10, 11], direct: true }, "prei": { kas: [3, 4] },
+  "tuinkers": { kas: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12], buiten: [4, 5, 6, 7, 8, 9], direct: true }, "ui": { buiten: [4, 8] }, "sjalot": { buiten: [4], direct: true }, "knoflook": { buiten: [10, 11], direct: true }, "prei": { kas: [3, 4] },
   "kool": { kas: [4, 5], buiten: [5, 6] }, "paksoi": { buiten: [6, 7, 8], direct: true }, "spruit": { kas: [4, 5] }, "koolrabi": { kas: [4, 5], buiten: [5, 6] },
   "selderij": { kas: [3, 4] }, "peterselie": { buiten: [3, 4, 5, 6], direct: true }, "koriander": { buiten: [4, 5, 6, 7, 8], direct: true },
   "dille": { buiten: [4, 5, 6, 7], direct: true }, "basilicum": { kas: [4], buiten: [5] }, "munt": { kas: [4], buiten: [5] },
@@ -392,7 +392,7 @@ const ZAAIINFO = {
   "courgette": { diepte: 2.5, kiem: "20–25 °C" },
   "pompoen": { diepte: 2.5, kiem: "20–25 °C" },
   "meloen": { diepte: 1, kiem: "22–28 °C" },
-  "ui": { diepte: 1, kiem: "10–20 °C" },
+  "tuinkers": { diepte: 0, kiem: "18–22 °C — kiemt in 1–3 dagen; dun strooien op katoen of amper afdekken. Zaadteelt: buiten doorzaaien (apr–mei), ±12 weken later de bruine peulen oogsten en laten nadrogen" }, "ui": { diepte: 1, kiem: "10–20 °C" },
   "sjalot": { diepte: 2, kiem: "10–15 °C" },
   "knoflook": { diepte: 3, kiem: "5–15 °C" },
   "prei": { diepte: 0.5, kiem: "15–20 °C" },
@@ -438,7 +438,7 @@ function zaaiInfo(naam) {
 // Houdbaarheid van zaden in jaren, goed bewaard (koel, donker, droog).
 const ZAADHOUDBAARHEID = {
   "tuinboon": 4, "artisjok": 3,
-  "ui": 1, "prei": 1, "sjalot": 1, "pastinaak": 1,
+  "tuinkers": 4, "ui": 1, "prei": 1, "sjalot": 1, "pastinaak": 1,
   "peterselie": 2, "spinazie": 2, "snijbiet": 2,
   "mais": 3,
   "wortel": 4, "sla": 4, "koriander": 4, "biet": 4, "radijs": 4,
@@ -475,7 +475,7 @@ const GROEIDUUR = {
   "mais": 12, "courgette": 12, "komkommer": 12, "pompoen": 18, "meloen": 16,
   "venkel": 12, "koriander": 10, "dille": 8, "peterselie": 10, "basilicum": 10,
   "tomaat": 22, "paprika": 24, "peper": 24, "aubergine": 24,
-  "ui": 26, "sjalot": 24, "prei": 26
+  "tuinkers": 1, "ui": 26, "sjalot": 24, "prei": 26
 };
 
 function groeiduurWeken(naam) {
