@@ -15,15 +15,32 @@ const GEWASFAMILIES = {
   "overig": []
 };
 
+// langste match wint: specifiek ("tuinboon") slaat generiek ("boon") en de
+// "ui" van s-u-i-ker / t-u-i-n-b-o-o-n — tabelvolgorde is daarmee niet meer kritiek
+function langsteMatch(n, tabel) {
+  let beste = null;
+  for (const [sleutel, waarde] of Object.entries(tabel)) {
+    if (sleutel === "overig") continue;
+    if (n.includes(sleutel) && (!beste || sleutel.length > beste.sleutel.length)) {
+      beste = { sleutel, waarde };
+    }
+  }
+  return beste;
+}
+
 function gewasFamilie(naam) {
-  const n = naam.toLowerCase();
+  const n = (naam || "").toLowerCase();
+  let beste = null, besteFamilie = null;
   for (const [familie, leden] of Object.entries(GEWASFAMILIES)) {
     if (familie === "overig") continue;
     for (const lid of leden) {
-      if (n.includes(lid)) return familie;
+      if (n.includes(lid) && (!beste || lid.length > beste)) {
+        beste = lid.length;
+        besteFamilie = familie;
+      }
     }
   }
-  return "overig";
+  return besteFamilie || "overig";
 }
 
 const MAANDNAMEN = [
@@ -170,10 +187,8 @@ const WATERBEHOEFTE = {
 
 function waterFreqDagen(naam) {
   const n = (naam || "").toLowerCase();
-  for (const [sleutel, d] of Object.entries(WATERBEHOEFTE)) {
-    if (n.includes(sleutel)) return d;
-  }
-  return 2;
+  const m = langsteMatch(n, WATERBEHOEFTE);
+  return m ? m.waarde : 2;
 }
 
 // Companion planting: goede en slechte buren per gewas.
@@ -313,10 +328,8 @@ const PLANTAFSTAND = {
 
 function plantAfstand(naam) {
   const n = (naam || "").toLowerCase();
-  for (const [sleutel, cm] of Object.entries(PLANTAFSTAND)) {
-    if (n.includes(sleutel)) return cm;
-  }
-  return 25;
+  const m = langsteMatch(n, PLANTAFSTAND);
+  return m ? m.waarde : 25;
 }
 
 // Zaaimaanden per soort (zaai of plant, NL klimaat; onbekende soorten krijgen geen zaai-advies).
@@ -345,11 +358,11 @@ const ZAAIMAANDEN = {
 // normaaliseer: altijd { kas, buiten, direct } of null
 function zaaiMaanden(naam) {
   const n = (naam || "").toLowerCase();
-  for (const [sleutel, z] of Object.entries(ZAAIMAANDEN)) {
-    if (n.includes(sleutel)) {
-      if (Array.isArray(z)) return { kas: null, buiten: z, direct: false }; // oude data-shape
-      return { kas: z.kas || null, buiten: z.buiten || null, direct: !!z.direct };
-    }
+  const m = langsteMatch(n, ZAAIMAANDEN);
+  if (m) {
+    const z = m.waarde;
+    if (Array.isArray(z)) return { kas: null, buiten: z, direct: false }; // oude data-shape
+    return { kas: z.kas || null, buiten: z.buiten || null, direct: !!z.direct };
   }
   return null;
 }
@@ -430,10 +443,8 @@ const ZAAIINFO_STANDAARD = { diepte: 1, kiem: "15–25 °C" };
 
 function zaaiInfo(naam) {
   const n = (naam || "").toLowerCase();
-  for (const [sleutel, info] of Object.entries(ZAAIINFO)) {
-    if (n.includes(sleutel)) return info;
-  }
-  return ZAAIINFO_STANDAARD;
+  const m = langsteMatch(n, ZAAIINFO);
+  return m ? m.waarde : ZAAIINFO_STANDAARD;
 }
 
 // Houdbaarheid van zaden in jaren, goed bewaard (koel, donker, droog).
@@ -452,14 +463,12 @@ const ZAADHOUDBAARHEID_STANDAARD = 4;
 
 function zaadHoudbaarJaren(naam) {
   const n = (naam || "").toLowerCase();
-  for (const [sleutel, jaren] of Object.entries(ZAADHOUDBAARHEID)) {
-    if (n.includes(sleutel)) return jaren;
-  }
-  return ZAADHOUDBAARHEID_STANDAARD;
+  const m = langsteMatch(n, ZAADHOUDBAARHEID);
+  return m ? m.waarde : ZAADHOUDBAARHEID_STANDAARD;
 }
 
 // Groeiduur: weken van zaai/plant tot eerste oogst (gemiddeld Nederlands klimaat,
-// buiten; voor voorzaaiers telt de binnenzaai mee). Specifieke sleutels eerst.
+// buiten; voor voorzaaiers telt de binnenzaai mee). Langste match wint.
 const GROEIDUUR = {
   "winterradijs": 12, "rammenas": 10,
   "koolrabi": 10, "spruit": 26, "kool": 16,
@@ -481,10 +490,8 @@ const GROEIDUUR = {
 
 function groeiduurWeken(naam) {
   const n = (naam || "").toLowerCase();
-  for (const [sleutel, weken] of Object.entries(GROEIDUUR)) {
-    if (n.includes(sleutel)) return weken;
-  }
-  return null;
+  const m = langsteMatch(n, GROEIDUUR);
+  return m ? m.waarde : null;
 }
 
 // Bewaren van groenten: methodes en houdbaarheid.
