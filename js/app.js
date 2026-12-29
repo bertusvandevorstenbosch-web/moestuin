@@ -648,6 +648,36 @@ function vruchtwisselingsCheck(perkId) {
   return waarschuwingen;
 }
 
+// preventieve hint in het gewas-formulier: stond deze familie hier in het meest recente teeltjaar vóór dit jaar?
+// (rode driehoek vóór het planten, niet pas erna) — uitzondering = het gewas zelf, zodat bewerken geen vals alarm geeft
+function vruchtwisselingsWaarschuwing(perkId, naam, uitzonderingId) {
+  if (!perkId || !naam) return null;
+  const fam = gewasFamilie(naam);
+  if (fam === "overig") return null;
+  const huidig = new Date().getFullYear();
+  const perJaar = {};
+  for (const g of data.gewassen) {
+    if (g.perkId !== perkId || g.id === uitzonderingId) continue;
+    const j = g.jaar || huidig;
+    (perJaar[j] = perJaar[j] || new Set()).add(gewasFamilie(g.naam));
+  }
+  const eerdereJaren = Object.keys(perJaar).map(Number).filter(j => j < huidig).sort((a, b) => b - a);
+  if (!eerdereJaren.length) return null;
+  const vorig = eerdereJaren[0];
+  if (perJaar[vorig].has(fam)) return `⚠️ ${fam} stond hier ook in ${vorig} — kies voor de vruchtwisseling een ander perk.`;
+  return null;
+}
+
+function vruchtHintVerversen() {
+  const hint = document.getElementById("vrucht-hint");
+  const perk = document.getElementById("gewas-perk");
+  const naam = document.getElementById("gewas-naam");
+  if (!hint || !perk || !naam) return;
+  const tekst = vruchtwisselingsWaarschuwing(perk.value, naam.value, hint.dataset.gewasId || null);
+  hint.innerHTML = tekst || "";
+  hint.style.display = tekst ? "block" : "none";
+}
+
 // ± wanneer is dit gewas naar verwachting klaar? (zaai/plant + groeiduur)
 // In de tray-fase (voorzaai, nog niet uitgeplant) is nog geen betrouwbare inschatting.
 function verwachteOogstDatum(g) {
@@ -1112,13 +1142,14 @@ function gewasFormulier(gewas) {
   const naamRas = ((gewas.naam || "") + " " + (gewas.ras || "")).toLowerCase();
   const toonTomaat = ["stam", "struik"].includes(gewas.type) || naamRas.includes("tomaat");
   const toonKnoflook = ["hardneck", "softneck"].includes(gewas.type) || naamRas.includes("knoflook");
+  const vruchtWaarschuwing = vruchtwisselingsWaarschuwing(gewas.perkId, gewas.naam, gewas.id);
   const trommel = data.zaden.filter(z => (z.hoeveelheid ?? 100) > 0)
     .sort((a, b) => a.soort.localeCompare(b.soort, "nl")
       || (a.ras || "").localeCompare(b.ras || "", "nl")
       || (b.verpakkingsdatum || "").localeCompare(a.verpakkingsdatum || ""));
   const trommelKeuze = gewas.id || !trommel.length ? "" : `
     <label class="veld">🫙 Uit de zaadtrommel (vult automatisch in)<select name="trommelKeuze"
-      onchange="const z = data.zaden.find(x => x.id === this.value); if (z) { document.getElementById('gewas-naam').value = z.soort; document.getElementById('gewas-ras').value = z.ras || ''; const tt = document.getElementById('tomaat-type'); if (tt && z.type) tt.value = z.type; const kt = document.getElementById('knoflook-type'); if (kt && z.type) kt.value = z.type; typeVeldenZichtbaar('gewas-naam'); const img = document.getElementById('trommel-foto-preview'); if (img) { img.src = fotoWeergave(z.foto) || ''; img.style.display = fotoWeergave(z.foto) ? 'block' : 'none'; } } const g = document.getElementById('gewas-zaad-gebruik'); if (g) g.style.display = this.value ? '' : 'none';">
+      onchange="const z = data.zaden.find(x => x.id === this.value); if (z) { document.getElementById('gewas-naam').value = z.soort; document.getElementById('gewas-ras').value = z.ras || ''; const tt = document.getElementById('tomaat-type'); if (tt && z.type) tt.value = z.type; const kt = document.getElementById('knoflook-type'); if (kt && z.type) kt.value = z.type; typeVeldenZichtbaar('gewas-naam'); const img = document.getElementById('trommel-foto-preview'); if (img) { img.src = fotoWeergave(z.foto) || ''; img.style.display = fotoWeergave(z.foto) ? 'block' : 'none'; } } const g = document.getElementById('gewas-zaad-gebruik'); if (g) g.style.display = this.value ? '' : 'none'; vruchtHintVerversen();">
       <option value="">— zelf intypen —</option>
       ${trommel.map(z => `<option value="${z.id}">${escape(z.soort)}${z.ras ? " (" + escape(z.ras) + ")" : ""} · nog ±${z.hoeveelheid ?? 100}%</option>`).join("")}
     </select></label>
@@ -1137,7 +1168,7 @@ function gewasFormulier(gewas) {
     ${trommelKeuze}
     <div id="mislukt-warn" class="waarschuwing" style="display:none;"></div>
     <label class="veld">Gewas<input name="naam" id="gewas-naam" required value="${escape(gewas.naam || "")}" placeholder="bijv. tomaat"
-      oninput="typeVeldenZichtbaar('gewas-naam'); const w = document.getElementById('mislukt-warn'); if (!w) return; const n = (this.value || '').trim().toLowerCase(); if (!n) { w.style.display = 'none'; return; } const m = data.gewassen.filter(x => x.status === 'mislukt' && x.naam && (x.naam.toLowerCase().includes(n) || n.includes(x.naam.toLowerCase()))); w.innerHTML = m.map(x => '⚠️ ' + (x.jaar || '') + ': ' + escape(x.naam) + ' mislukt' + (x.reden ? ' — ' + escape(x.reden) : '')).join('<br>'); w.style.display = m.length ? 'block' : 'none';"></label>
+      oninput="typeVeldenZichtbaar('gewas-naam'); const w = document.getElementById('mislukt-warn'); if (!w) return; const n = (this.value || '').trim().toLowerCase(); if (!n) { w.style.display = 'none'; return; } const m = data.gewassen.filter(x => x.status === 'mislukt' && x.naam && (x.naam.toLowerCase().includes(n) || n.includes(x.naam.toLowerCase()))); w.innerHTML = m.map(x => '⚠️ ' + (x.jaar || '') + ': ' + escape(x.naam) + ' mislukt' + (x.reden ? ' — ' + escape(x.reden) : '')).join('<br>'); w.style.display = m.length ? 'block' : 'none'; vruchtHintVerversen();"></label>
     <label class="veld">Ras (optioneel)<input name="ras" id="gewas-ras" value="${escape(gewas.ras || "")}" placeholder="bijv. San Marzano"></label>
     <div id="tomaat-type-velden" style="display:${toonTomaat ? "" : "none"};">
       <label class="veld">🍅 Stam of struik?<select name="tomaatType" id="tomaat-type" required${toonTomaat ? "" : " disabled"}>
@@ -1169,7 +1200,8 @@ function gewasFormulier(gewas) {
         <input type="date" name="uitplantDatum" value="${escape(gewas.uitplantDatum || "")}">
       </label>
     </div>
-    <label class="veld">Perk<select name="perkId"><option value="">${gewas.voorzaai || gewas.trayDatum ? "— nog niet bekend (bij uitplanten kiezen) —" : "— geen —"}</option>${perkOpties(gewas.perkId)}</select></label>
+    <label class="veld">Perk<select name="perkId" id="gewas-perk" onchange="vruchtHintVerversen()"><option value="">${gewas.voorzaai || gewas.trayDatum ? "— nog niet bekend (bij uitplanten kiezen) —" : "— geen —"}</option>${perkOpties(gewas.perkId)}</select></label>
+    <p id="vrucht-hint" data-gewas-id="${gewas.id || ""}" style="display:${vruchtWaarschuwing ? "block" : "none"}; color:var(--rood); font-size:0.8rem; margin:4px 0 0;">${vruchtWaarschuwing || ""}</p>
     <label class="veld">Status<select name="status">${statusOpties}</select></label>
     <label class="veld">Reden van mislukking (optioneel)<input name="reden" value="${escape(gewas.reden || "")}" placeholder="bijv. te laat gezaaid, vergeten water geven, slakken"></label>
     <label class="veld">Opmerking<textarea name="opmerking">${escape(gewas.opmerking || "")}</textarea></label>
@@ -2472,7 +2504,7 @@ document.addEventListener("change", e => {
 });
 
 // service worker registreren (offline gebruik) + automatisch herladen bij nieuwe versie
-const APP_VERSIE = "2.63";
+const APP_VERSIE = "2.64";
 if ("serviceWorker" in navigator) {
   navigator.serviceWorker.register("sw.js").catch(() => {});
   let reedsHerladen = false;
