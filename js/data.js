@@ -2,15 +2,16 @@
 
 const GEWASFAMILIES = {
   "nachtschade": ["tomaat", "aardappel", "paprika", "aubergine", "peper", "jalap", "physalis", "tomatillo", "habanero"],
-  "kruisbloemigen": ["kool", "broccoli", "bloemkool", "radijs", "rucola", "paksoi", "koolrabi", "spruitjes", "aziatische salade", "waterkers", "tuinkers"],
+  "kruisbloemigen": ["kool", "broccoli", "bloemkool", "radijs", "rucola", "paksoi", "koolrabi", "spruit", "spruitjes", "aziatische salade", "waterkers", "tuinkers", "rammenas"],
   "vlinderbloemigen": ["boon", "bone", "bonen", "erwt", "erwtje", "kapucijner", "tuinboon", "snijboon", "prinsessenboon", "lupine"],
-  "cucurbitaceae": ["komkommer", "augurk", "courgette", "pompoen", "meloen", "kalebas"],
+  "cucurbitaceae": ["komkommer", "augurk", "courgette", "pompoen", "meloen", "kalebas", "lufa", "loofah"],
   "valeriaanfamilie": ["veldsla"],
-  "composieten": ["sla", "andijvie", "witlof", "artisjok", "zonnebloem", "endive", "cosmos", "schorsener"],
-  "leliefamilie": ["ui", "uitje", "knoflook", "prei", "sjalot", "bieslook"],
-  "wortelfamilie": ["wortel", "peen", "pastinaak", "venkel", "peterselie", "karwij"],
-  "bietfamilie": ["biet", "rode biet", "spinazie", "snijbiet", "mangold", "wortelraap"],
   "grassen": ["mais", "tarwe", "gerst"],
+  "kamperfoeliefamilie": ["blauwe knoop", "succisa", "beemdkroon", "knautia"],
+  "composieten": ["sla", "andijvie", "witlof", "artisjok", "zonnebloem", "endive", "cosmos", "schorsener", "kamille"],
+  "leliefamilie": ["ui", "uitje", "knoflook", "prei", "sjalot", "bieslook"],
+  "wortelfamilie": ["wortel", "peen", "pastinaak", "venkel", "peterselie", "karwij", "selderij", "dille", "koriander"],
+  "bietfamilie": ["biet", "rode biet", "spinazie", "snijbiet", "mangold", "wortelraap"],
   "overig": []
 };
 
