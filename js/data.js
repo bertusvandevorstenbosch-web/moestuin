@@ -483,7 +483,7 @@ const GROEIDUUR = {
   "habanero": 28, "oost-indische kers": 10, "oostindische kers": 10,
   "wortel": 14, "biet": 12, "pastinaak": 26, "erwt": 11, "boon": 9, "bonen": 9,
   "mais": 12, "courgette": 12, "komkommer": 12, "pompoen": 18, "meloen": 16,
-  "venkel": 12, "koriander": 10, "dille": 8, "peterselie": 10, "basilicum": 10,
+  "venkel": 12, "koriander": 10, "dille": 8, "peterselie": 10, "wortelpeterselie": 24, "basilicum": 10,
   "tomaat": 22, "paprika": 24, "peper": 24, "aubergine": 24,
   "tuinkers": 1, "ui": 26, "sjalot": 24, "prei": 26
 };
