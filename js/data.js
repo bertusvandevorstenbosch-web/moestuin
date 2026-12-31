@@ -4,7 +4,7 @@ const GEWASFAMILIES = {
   "nachtschade": ["tomaat", "aardappel", "paprika", "aubergine", "peper", "jalap", "physalis", "tomatillo", "habanero"],
   "kruisbloemigen": ["kool", "broccoli", "bloemkool", "radijs", "rucola", "paksoi", "koolrabi", "spruit", "spruitjes", "aziatische salade", "waterkers", "tuinkers", "rammenas"],
   "vlinderbloemigen": ["boon", "bone", "bonen", "erwt", "erwtje", "kapucijner", "tuinboon", "snijboon", "prinsessenboon", "lupine"],
-  "cucurbitaceae": ["komkommer", "augurk", "courgette", "pompoen", "meloen", "kalebas", "lufa", "loofah"],
+  "cucurbitaceae": ["komkommer", "augurk", "courgette", "pompoen", "meloen", "kalebas", "lufa", "luffa", "loofah"],
   "valeriaanfamilie": ["veldsla"],
   "grassen": ["mais", "tarwe", "gerst"],
   "kamperfoeliefamilie": ["blauwe knoop", "succisa", "beemdkroon", "knautia"],
@@ -142,7 +142,7 @@ const SPECIALETAKEN = [
   { match: "komkommer", herhaal: [{ naam: "Uitbijters & leiden", freqDagen: 7 }] },
   { match: "augurk", herhaal: [{ naam: "Uitbijters & leiden", freqDagen: 7 }] },
   { match: "meloen", herhaal: [{ naam: "Uitbijters & leiden", freqDagen: 7 }] },
-  { match: "lufa", herhaal: [{ naam: "Uitbijters & leiden", freqDagen: 7 }] },
+  { match: "luffa", herhaal: [{ naam: "Uitbijters & leiden", freqDagen: 7 }] },
   { match: "knoflook", als: "schaal", moment: [{ naam: "Knoflook: schaal (bloemstel) eruit", maand: 6, dag: 1 }] },
   { match: "spruit", moment: [{ naam: "Spruitkool toppen (kop eruit)", maand: 8, dag: 20 }] },
   { match: "tuinboon", moment: [{ naam: "Tuinboon toppen (tegen de luis)", wekenNaZaai: 10 }] },
@@ -352,7 +352,7 @@ const ZAAIMAANDEN = {
   "venkel": { buiten: [4, 5, 6], direct: true }, "lupine": { buiten: [4, 5, 9], direct: true }, "dropplant": { kas: [3, 4], buiten: [5] }, "agastache": { kas: [3, 4], buiten: [5] },
   "koningskaars": { buiten: [4, 5, 9], direct: true }, "verbascum": { buiten: [4, 5, 9], direct: true }, "citroenmelisse": { kas: [3, 4], buiten: [5] },
   "physalis": { kas: [3, 4] }, "tomatillo": { kas: [3, 4] }, "schorsener": { buiten: [3, 4, 5], direct: true },
-  "augurk": { kas: [4], buiten: [5] }, "habanero": { kas: [2] }, "oost-indische kers": { buiten: [4, 5], direct: true }, "oostindische kers": { buiten: [4, 5], direct: true }, "bloemenmengeling": { buiten: [4, 5, 6], direct: true }, "veldbloemen": { buiten: [4, 5, 6], direct: true }
+  "augurk": { kas: [4], buiten: [5] }, "luffa": { kas: [4], buiten: [5, 6] }, "habanero": { kas: [2] }, "oost-indische kers": { buiten: [4, 5], direct: true }, "oostindische kers": { buiten: [4, 5], direct: true }, "bloemenmengeling": { buiten: [4, 5, 6], direct: true }, "veldbloemen": { buiten: [4, 5, 6], direct: true }
 };
 
 // normaaliseer: altijd { kas, buiten, direct } of null
@@ -471,11 +471,11 @@ function zaadHoudbaarJaren(naam) {
 // buiten; voor voorzaaiers telt de binnenzaai mee). Langste match wint.
 const GROEIDUUR = {
   "winterradijs": 12, "rammenas": 10,
-  "koolrabi": 10, "spruit": 26, "kool": 16,
+  "koolrabi": 10, "spruit": 26, "boerenkool": 28, "krulkool": 28, "palmkool": 28, "kool": 16,
   "sperziebon": 9, "tuinboon": 24,
   "winterpostelein": 10, "postelein": 8,
   "knoflook": 36, "aardappel": 14,
-  "artisjok": 26, "lufa": 20, "augurk": 12,
+  "artisjok": 26, "lufa": 20, "luffa": 20, "augurk": 12,
   "radijs": 4, "veldsla": 12, "sla": 8, "andijvie": 11, "spinazie": 9, "snijbiet": 11, "aziatische salade": 5,
   "blauwe knoop": 60, "wilgenroosje": 56, "wilgenroos": 56, "beemdkroon": 52, "jalap": 22, "cosmos": 14, "zonnebloem": 14, "waterkers": 4, "bloemenmengeling": 10, "veldbloemen": 10,
   "lupine": 52, "dropplant": 20, "agastache": 20, "koningskaars": 56, "verbascum": 56,
